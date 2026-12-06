@@ -14,7 +14,7 @@ const KEY = 'pedro_hagah_progress_v2';
 const LEGACY_KEY = 'pedro_hagah_mastery_progress_v1';
 
 function emptyData() {
-  return { v: 2, chapters: {}, works: {}, cards: {}, offered: {}, games: {}, last: null, settings: {}, updatedAt: 0 };
+  return { v: 2, chapters: {}, works: {}, cards: {}, offered: {}, games: {}, envs: {}, last: null, settings: {}, updatedAt: 0 };
 }
 
 export class MasteryProgressEngine {
@@ -54,6 +54,7 @@ export class MasteryProgressEngine {
       cards: d.cards && typeof d.cards === 'object' ? d.cards : {},
       offered: d.offered && typeof d.offered === 'object' ? d.offered : {},
       games: d.games && typeof d.games === 'object' ? d.games : {},
+      envs: d.envs && typeof d.envs === 'object' ? d.envs : {},
       last: d.last && d.last.workId ? d.last : null,
       settings: d.settings && typeof d.settings === 'object' ? d.settings : {},
       updatedAt: d.updatedAt || 0
@@ -182,6 +183,18 @@ export class MasteryProgressEngine {
     this.recordQuizScore(chapterId, summary.accuracy);
   }
 
+  // ---------- Ambientes interativos ----------
+  getEnv(envId) { return this.data.envs[envId] || null; }
+
+  /** Marca o ambiente como visitado; pct (0–100) = resultado do "Où est… ?", se jogou. */
+  recordEnv(envId, pct = null) {
+    const e = this.data.envs[envId] || { best: 0, plays: 0 };
+    if (pct !== null) { e.best = Math.max(e.best, Math.round(pct)); e.plays++; }
+    this.data.envs[envId] = e;
+    this.save();
+    return e;
+  }
+
   // ---------- Preferências ----------
   getSetting(name, fallback) {
     return name in this.data.settings ? this.data.settings[name] : fallback;
@@ -253,6 +266,10 @@ export class MasteryProgressEngine {
     Object.entries(other.games).forEach(([id, g]) => {
       const m = mine.games[id] || { best: 0, stars: 0, plays: 0 };
       mine.games[id] = { best: Math.max(m.best, g.best || 0), stars: Math.max(m.stars, g.stars || 0), plays: Math.max(m.plays, g.plays || 0) };
+    });
+    Object.entries(other.envs).forEach(([id, e]) => {
+      const m = mine.envs[id] || { best: 0, plays: 0 };
+      mine.envs[id] = { best: Math.max(m.best, e.best || 0), plays: Math.max(m.plays, e.plays || 0) };
     });
     Object.entries(other.cards).forEach(([id, c]) => {
       const m = mine.cards[id];

@@ -4096,3 +4096,56 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3p
   58% { opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .parallax-holo { animation: none; } }
+
+/* ---------- v15: ambientes interativos (explorar o cenário em francês) ---------- */
+.env-overlay { position: fixed; inset: 0; z-index: 9000; display: flex; justify-content: center; align-items: stretch; background: radial-gradient(circle at 50% 0%, #1f2a44 0%, #0b0f1a 70%); color: #e6edf3; }
+.env-shell { width: min(560px, 100%); display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; padding: max(10px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+.env-header { display: flex; align-items: center; gap: 10px; }
+.env-titles { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; }
+.env-kicker { font-size: 0.68rem; font-weight: 900; letter-spacing: 0.08em; color: #ffee32; }
+.env-title { font-size: 1rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.env-sub { font-size: 0.76rem; color: #9fb0c7; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.env-stage-wrap { flex: 1; min-height: 0; display: flex; justify-content: center; }
+.env-stage { position: relative; height: 100%; aspect-ratio: 768 / 1376; max-width: 100%; border: 3px solid #000; border-radius: 16px; overflow: hidden; background: #000; box-shadow: 5px 5px 0 #000; }
+.env-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.env-spots { position: absolute; inset: 0; z-index: 3; }
+.env-spot { position: absolute; width: 48px; height: 48px; margin: -24px 0 0 -24px; padding: 0; border: 0; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.env-dot { position: absolute; left: 50%; top: 50%; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: #ffee32; border: 3px solid #000; box-shadow: 0 0 0 0 rgba(255, 238, 50, 0.7); animation: env-ping 1.8s ease-out infinite; }
+@keyframes env-ping { 0% { box-shadow: 0 0 0 0 rgba(255, 238, 50, 0.75); } 100% { box-shadow: 0 0 0 16px rgba(255, 238, 50, 0); } }
+.env-tag { position: absolute; left: 50%; top: 50%; margin: -13px 0 0 14px; display: none; white-space: nowrap; background: #fffdf5; color: #0f172a; border: 2px solid #000; border-radius: 999px; padding: 2px 9px; font-weight: 900; font-size: 0.78rem; box-shadow: 2px 2px 0 #000; pointer-events: none; }
+.env-spot.left .env-tag { left: auto; right: 50%; margin: -13px 14px 0 0; }
+.env-spot.found .env-dot { background: #22c55e; animation: none; }
+.env-spot.found .env-tag, .env-spot.ok .env-tag { display: block; }
+.env-spot.current { z-index: 2; }
+.env-spot.current .env-dot { transform: scale(1.25); background: #ffee32; }
+.env-spot.current .env-tag { background: #ffee32; }
+.env-overlay.quiz .env-dot { background: #38bdf8; }
+.env-spot.ok .env-dot { background: #22c55e !important; animation: none; }
+.env-spot.ok .env-tag { background: #bbf7d0; }
+.env-spot.bad .env-dot { background: #ef4444 !important; animation: env-shake 0.4s; }
+.env-spot.hint .env-dot { transform: scale(1.6); background: #ffee32 !important; }
+@keyframes env-shake { 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+.env-panel { background: #fffdf5; color: #0f172a; border: 3px solid #000; border-radius: 16px; box-shadow: 5px 5px 0 #000; padding: 12px; display: flex; flex-direction: column; gap: 8px; min-height: 148px; box-sizing: border-box; justify-content: space-between; }
+.env-hint { display: flex; flex-direction: column; gap: 3px; text-align: center; padding: 8px 0; }
+.env-hint b { font-size: 1.1rem; }
+.env-hint small, .env-word i, .env-ex small, .env-result small { color: #64748b; font-size: 0.8rem; font-style: italic; }
+.env-word { display: flex; align-items: center; gap: 10px; }
+.env-word div { display: flex; flex-direction: column; min-width: 0; }
+.env-word b { font-size: 1.3rem; font-weight: 900; line-height: 1.15; }
+.env-audio { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 3px solid #000; background: #ffee32; font-size: 1.1rem; cursor: pointer; box-shadow: 2px 2px 0 #000; }
+.env-ex { text-align: left; background: #f1f5f9; border: 2px solid #cbd5e1; border-radius: 10px; padding: 7px 10px; display: flex; flex-direction: column; gap: 2px; cursor: pointer; font: inherit; color: inherit; }
+.env-ex span { font-weight: 700; font-size: 0.95rem; }
+.env-feedback { min-height: 1.4em; font-weight: 800; font-size: 0.9rem; }
+.env-feedback .good { color: #15803d; }
+.env-feedback .bad { color: #b91c1c; }
+.env-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.env-count { font-weight: 800; font-size: 0.8rem; color: #475569; }
+.env-btn { min-height: 44px; padding: 8px 14px; border-radius: 999px; border: 3px solid #000; background: #ff0055; color: #fff; font-weight: 900; font-size: 0.88rem; cursor: pointer; box-shadow: 3px 3px 0 #000; }
+.env-btn.ghost { background: #fff; color: #0f172a; }
+.env-btn:disabled { opacity: 0.4; box-shadow: none; cursor: default; }
+.env-btn.pulse { animation: env-pulse 1.2s ease-in-out infinite; }
+@keyframes env-pulse { 50% { transform: scale(1.05); } }
+.env-result { text-align: center; display: flex; flex-direction: column; gap: 2px; }
+.env-stars { font-size: 1.7rem; letter-spacing: 4px; }
+@media (prefers-reduced-motion: reduce) { .env-dot, .env-btn.pulse { animation: none; } }
+

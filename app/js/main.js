@@ -12,6 +12,7 @@ import { frenchMiniGame } from './minigame.js';
 import { masteryEngine } from './progress.js';
 import { reviewSession } from './review.js';
 import { parallaxEngine } from './parallax.js';
+import { environmentScene } from './environment.js';
 
 class MassiveComicApp {
   constructor() {
@@ -896,6 +897,22 @@ class MassiveComicApp {
       };
     }
 
+    // 4.6. Ambiente interativo do cenário atual
+    const btnEnv = document.getElementById('btn-tiktok-env');
+    if (btnEnv) {
+      btnEnv.onclick = (e) => {
+        e.stopPropagation();
+        this.pauseAutoPlayTemporarily();
+        if (this.isAutoPlay) this.toggleAutoPlay(false);
+        const sc = massiveEngine.getScene(this.currentSceneNumber - 1);
+        const env = environmentScene.for(sc.image);
+        if (!env) return;
+        masteryEngine.recordEnv(env.id);
+        this.refreshEnvButton();
+        environmentScene.open({ env, continueLabel: 'Voltar à história ▶' });
+      };
+    }
+
     // 5. Alternar Tradução PT-BR
     if (btnPt) {
       btnPt.onclick = (e) => {
@@ -1490,6 +1507,7 @@ class MassiveComicApp {
       };
       // Cenas com camadas recortadas ganham profundidade 3D; as demais seguem planas
       parallaxEngine.apply(scene.image, bgImg);
+    this.refreshEnvButton();
     }
     document.getElementById('story-sfx').textContent = scene.sfx;
 
@@ -1618,6 +1636,18 @@ class MassiveComicApp {
 
     // Fim de capítulo: antes de seguir, revisão em flashcards das frases recém-lidas (pulável)
     const cur = massiveEngine.getScene(idx);
+
+    // Ambiente interativo: na primeira passagem por um cenário novo, depois da 1ª cena nele,
+    // o aluno explora o lugar em francês (pulável; depois fica no botão "Explorar").
+    const env = environmentScene.for(cur.image);
+    if (env && !masteryEngine.getEnv(env.id)) {
+      if (this.isAutoPlay) this.toggleAutoPlay(false);
+      masteryEngine.recordEnv(env.id);
+      this.refreshEnvButton();
+      environmentScene.open({ env, onClose: () => this.nextScene() });
+      return;
+    }
+
     const endOfChapter = idx + 1 >= total || massiveEngine.getScene(idx + 1).chapterId !== cur.chapterId;
     if (endOfChapter && !masteryEngine.wasOfferedToday(cur.chapterId)) {
       const cards = reviewSession.chapterCards(this.workId(), cur.chapterId);
@@ -1635,6 +1665,17 @@ class MassiveComicApp {
       }
     }
     goNext();
+  }
+
+  /** Botão "Explorar": selo NOVO enquanto o cenário atual não foi visitado. */
+  refreshEnvButton() {
+    const btn = document.getElementById('btn-tiktok-env');
+    if (!btn) return;
+    const sc = massiveEngine.getScene(this.currentSceneNumber - 1);
+    const env = sc && environmentScene.for(sc.image);
+    btn.style.display = env ? '' : 'none';
+    const badge = btn.querySelector('.tiktok-badge');
+    if (badge && env) badge.style.display = masteryEngine.getEnv(env.id) ? 'none' : '';
   }
 
   prevScene() {

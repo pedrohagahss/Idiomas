@@ -51,8 +51,20 @@ def main():
     #     e apagada da imagem-base, para não aparecer em dobro quando se mover.
     regions = os.path.join(root, 'tools', 'parallax_regions', f'{name}.json')
     extras = []
-    if os.path.exists(regions):
-        spec = json.load(open(regions, encoding='utf-8'))
+    spec = json.load(open(regions, encoding='utf-8')) if os.path.exists(regions) else {}
+
+    # 1a. Descarta fragmentos soltos do recorte (pedaços de figurantes "rasgam" ao mover):
+    #     ficam só os blocos com pelo menos 25% do maior; "fg_max" no JSON limita a quantidade.
+    n, lab, stats, _ = cv2.connectedComponentsWithStats((m > 127).astype(np.uint8))
+    if n > 2:
+        order = sorted(range(1, n), key=lambda i: -stats[i, cv2.CC_STAT_AREA])
+        keep = [i for i in order if stats[i, cv2.CC_STAT_AREA] >= 0.25 * stats[order[0], cv2.CC_STAT_AREA]]
+        keep = keep[:spec.get('fg_max', len(keep))]
+        solid = cv2.dilate(np.isin(lab, keep).astype(np.uint8), np.ones((9, 9), np.uint8))
+        m = (m * solid).astype(np.uint8)
+        coverage = (m > 127).mean()
+
+    if spec.get('layers'):
         k = img.width / spec['size'][0]
         rgb = np.array(img)
         erase = np.zeros(m.shape, np.uint8)
