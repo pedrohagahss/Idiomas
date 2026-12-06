@@ -95,7 +95,7 @@ export class ReviewSession {
    * @param {object} opts {cards, title, continueLabel, onClose}
    * @returns {boolean} false se não havia cartões (nada é mostrado)
    */
-  open({ cards, title, continueLabel, onClose }) {
+  open({ cards, title, continueLabel, onClose, extraAction }) {
     if (!cards || !cards.length) return false;
     this.ensureDom();
     this.queue = cards.slice();
@@ -105,6 +105,7 @@ export class ReviewSession {
     this.retried = new Set();
     this.onClose = onClose || null;
     this.continueLabel = continueLabel || 'Concluir';
+    this.extraAction = extraAction || null;
     this.el.querySelector('#review-title').textContent = title || 'RÉVISION';
     naturalVoice.stop();
     this.el.style.display = 'flex';
@@ -311,9 +312,20 @@ export class ReviewSession {
         <p class="review-hint">Eles voltam sozinhos na "Revisão do dia" quando chegar a hora.</p>
       </div>
       <div class="review-actions">
+        ${this.extraAction ? `<button class="review-btn extra" id="review-extra">${esc(this.extraAction.label)}</button>` : ''}
         <button class="review-btn flip" id="review-finish">${esc(this.continueLabel)}</button>
       </div>`;
     body.querySelector('#review-finish').onclick = () => this.close();
+    const extra = body.querySelector('#review-extra');
+    if (extra) {
+      extra.onclick = () => {
+        // Troca a revisão pelo jogo: quem continua a história depois é o jogo
+        const run = this.extraAction.run;
+        this.onClose = null;
+        this.close();
+        run();
+      };
+    }
     naturalVoice.chime(true);
   }
 }

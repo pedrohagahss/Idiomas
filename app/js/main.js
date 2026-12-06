@@ -1358,7 +1358,7 @@ class MassiveComicApp {
     const btnReadAi = document.getElementById('btn-read-dossier-ai');
     const aiText = document.getElementById('ai-speak-text');
     if (btnReadAi) btnReadAi.classList.add('reading');
-    if (aiText) aiText.textContent = "⏹️ PARAR LEITURA IA";
+    if (aiText) aiText.textContent = "⏹️ PARAR";
 
     this.readDossierLineStep(0);
   }
@@ -1374,7 +1374,7 @@ class MassiveComicApp {
     const btnReadAi = document.getElementById('btn-read-dossier-ai');
     const aiText = document.getElementById('ai-speak-text');
     if (btnReadAi) btnReadAi.classList.remove('reading');
-    if (aiText) aiText.textContent = "OUVIR IA";
+    if (aiText) aiText.textContent = "OUVIR";
 
     const allCards = document.querySelectorAll('.dossier-line-card');
     allCards.forEach(c => c.classList.remove('line-active'));
@@ -1623,7 +1623,8 @@ class MassiveComicApp {
           cards,
           title: `RÉVISION · ${cur.seasonTitle}`,
           continueLabel: 'Continuar a história ▶',
-          onClose: goNext
+          onClose: goNext,
+          extraAction: { label: '🎮 Jogar o défi', run: () => frenchMiniGame.show(cur, goNext, cur.chapterId) }
         });
         return;
       }

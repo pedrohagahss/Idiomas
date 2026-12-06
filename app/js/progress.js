@@ -14,7 +14,7 @@ const KEY = 'pedro_hagah_progress_v2';
 const LEGACY_KEY = 'pedro_hagah_mastery_progress_v1';
 
 function emptyData() {
-  return { v: 2, chapters: {}, works: {}, cards: {}, offered: {}, last: null, settings: {}, updatedAt: 0 };
+  return { v: 2, chapters: {}, works: {}, cards: {}, offered: {}, games: {}, last: null, settings: {}, updatedAt: 0 };
 }
 
 export class MasteryProgressEngine {
@@ -53,6 +53,7 @@ export class MasteryProgressEngine {
       works: d.works && typeof d.works === 'object' ? d.works : {},
       cards: d.cards && typeof d.cards === 'object' ? d.cards : {},
       offered: d.offered && typeof d.offered === 'object' ? d.offered : {},
+      games: d.games && typeof d.games === 'object' ? d.games : {},
       last: d.last && d.last.workId ? d.last : null,
       settings: d.settings && typeof d.settings === 'object' ? d.settings : {},
       updatedAt: d.updatedAt || 0
@@ -168,6 +169,19 @@ export class MasteryProgressEngine {
     this.save();
   }
 
+  // ---------- Défi (jogo de treino) ----------
+  getGame(chapterId) { return this.data.games[chapterId] || null; }
+
+  recordGame(chapterId, summary) {
+    if (!chapterId || !summary.played) return;
+    const g = this.data.games[chapterId] || { best: 0, stars: 0, plays: 0 };
+    g.best = Math.max(g.best, summary.points);
+    g.stars = Math.max(g.stars, summary.stars);
+    g.plays++;
+    this.data.games[chapterId] = g;
+    this.recordQuizScore(chapterId, summary.accuracy);
+  }
+
   // ---------- Preferências ----------
   getSetting(name, fallback) {
     return name in this.data.settings ? this.data.settings[name] : fallback;
@@ -235,6 +249,10 @@ export class MasteryProgressEngine {
       Object.entries(w.best || {}).forEach(([k, v]) => { m.best[k] = Math.max(m.best[k] || 0, v); });
       if (newer || !m.pos) m.pos = w.pos || m.pos || 0;
       m.total = m.total || w.total;
+    });
+    Object.entries(other.games).forEach(([id, g]) => {
+      const m = mine.games[id] || { best: 0, stars: 0, plays: 0 };
+      mine.games[id] = { best: Math.max(m.best, g.best || 0), stars: Math.max(m.stars, g.stars || 0), plays: Math.max(m.plays, g.plays || 0) };
     });
     Object.entries(other.cards).forEach(([id, c]) => {
       const m = mine.cards[id];

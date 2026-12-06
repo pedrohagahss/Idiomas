@@ -1,12 +1,12 @@
 # HANDOFF — Estado do projeto (fonte da verdade do progresso)
 
-**Última sessão:** 2026-12-06 · Claude — **v11 (no branch `claude/busy-fermi-wt121b`; o `main` publicado ainda é a v9)**. Redesenho de usabilidade da tela de leitura e da capa (bloco "v11" no fim de `styles.css` + pequenos ajustes em `index.html`/`main.js`): nova **barra de ações** `#story-action-bar` embaixo (‹ · Ouvir · 🎙️ grande · Minha voz · ›) — os botões `btn-tiktok-record/speak/playback` foram movidos da coluna lateral para ela (mesmos ids); "Minha voz" fica visível e apagado enquanto não há gravação; dica "Toque e fale a frase" até a 1ª gravação (`settings.micHintSeen`); ações secundárias (Notícia, Treino, Tradução, Catálogo) em coluna discreta no alto à direita; balão em largura total, sem texto justificado, tipografia maior; topo em uma linha (contador "1 / 38", chips só com ícone); capa com botão principal em largura total e 3 atalhos em grade; foco visível e `prefers-reduced-motion`. Inclui a v10 (correção de gravação/"Minha voz" + seletor "Modo de gravação"). Testado ao vivo em Chromium (390×844) com microfone e reconhecedor simulados; **ainda não testado em celular real**.
+**Última sessão:** 2026-12-06 · Claude — **v12 publicada no GitHub Pages** (`main`; a v9 anterior está guardada no ramo `backup/v9-publicada`). (A) **Défi — treino refeito como jogo**: `js/games.js` (puro; `node tools/test_games.mjs`) gera 7 rodadas do capítulo inteiro — `tense` (verbo, 2x), `cloze` (palavra que falta), `listen` (ouvir e escolher o significado), `match` (pares FR↔PT), `build` (montar a frase tocando na ordem), `speak` (falar, pode pular). `js/minigame.js` reescrito (mesma API `frenchMiniGame.show(cena, aoConcluir, chapterId)`): abertura com o verbo para consultar, pontos + combo 🔥, avanço automático no acerto, resultado com estrelas, recorde por capítulo em `progress.data.games` (entra no link de progresso). O resumo da Révision ganhou o botão "🎮 Jogar o défi". (B) **v11**: barra de ações `#story-action-bar` na leitura, balão em largura total, topo compacto, capa reorganizada. (C) Acabamento: cabeçalho e modos de tradução da Notícia cabem no celular. (D) **v10**: correção de gravação/"Minha voz" + "Modo de gravação". Testado ao vivo em Chromium 390×844 com microfone e reconhecedor simulados; **falta teste em celular real**.
 **Próxima tarefa:** Validar em aparelho real (Safari iOS e Chrome Android) o reconhecimento de fala e o modo "só transcrição"; publicar a v8 no GitHub Pages (merge do branch `claude/busy-fermi-wt121b` em `main`). Pendência conhecida: `tools/serve.mjs` tem caminho Windows fixo e não roda em Linux (use `python3 -m http.server 5173`).
 
 ## Como continuar (para o próximo modelo)
 1. Leia `AGENTS.md` (regras) — contém as regras do usuário (PT-BR, opções numeradas, voz Piper).
 2. Para testar o app web: execute `node tools/serve.mjs 5173` e acesse http://localhost:5173/app/ (ou via Cloudflare Tunnel ativo).
-3. Validação de dados: execute `node tools/validate.mjs` `node tools/test_scoring.mjs` e `node tools/test_flashcards.mjs`
+3. Validação de dados: execute `node tools/validate.mjs` `node tools/test_scoring.mjs`, `node tools/test_flashcards.mjs` e `node tools/test_games.mjs`
 
 ### Índice do texto-fonte (`content/fr/partie_01/_source/manual_original.md`, 303 linhas)
 | Seção | Linhas |
@@ -57,6 +57,7 @@
 - [x] T4.10 Link de progresso pelo WhatsApp (`#p=`), com fusão de progresso
 - [x] T4.11 Correção de gravação/Minha voz + modos de gravação (v10)
 - [x] T4.12 Redesenho de usabilidade v11 (barra de ações, balão, topo, capa)
+- [x] T4.13 Défi: treino em formato de jogo (7 rodadas, pontos, combo, estrelas, recorde)
 - [ ] T4.8 Teste em aparelho real (iOS Safari / Android Chrome)
 
 ## Fase 5 — Mídia (Ilustrações finais e áudio)
