@@ -5,11 +5,14 @@ Uso (fora do app, só para preparar as imagens):
     python tools/make_parallax.py assets/img/p1_1.png [--model isnet-general-use]
 
 Saída em assets/img/layers/:
-    <nome>_fg.webp  personagem recortado (com transparência)
-    <nome>_bg.jpg   fundo com a área do personagem reconstruída
+    <nome>_fg.webp     personagem recortado (com transparência)
+    <nome>_bg.jpg      fundo com a área do personagem reconstruída
+    <nome>_<camada>.webp  elementos extras (hologramas etc.), um arquivo por camada,
+                       se existir tools/parallax_regions/<nome>.json com os contornos
 Depois, registre a cena em app/js/parallax_manifest.js.
 """
 import argparse
+import json
 import os
 import sys
 
@@ -44,6 +47,27 @@ def main():
     if coverage < 0.04 or coverage > 0.85:
         print(f'AVISO: o recorte cobre {coverage:.0%} da imagem; confira o resultado.', file=sys.stderr)
 
+    # 1b. Elementos extras (hologramas): cada camada é recortada pelos contornos do JSON
+    #     e apagada da imagem-base, para não aparecer em dobro quando se mover.
+    regions = os.path.join(root, 'tools', 'parallax_regions', f'{name}.json')
+    extras = []
+    if os.path.exists(regions):
+        spec = json.load(open(regions, encoding='utf-8'))
+        k = img.width / spec['size'][0]
+        rgb = np.array(img)
+        erase = np.zeros(m.shape, np.uint8)
+        for layer in spec['layers']:
+            lm = np.zeros(m.shape, np.uint8)
+            for poly in layer['polys']:
+                cv2.fillPoly(lm, [np.round(np.array(poly) * k).astype(np.int32)], 255)
+            la = cv2.GaussianBlur(lm, (0, 0), 2.0)
+            Image.fromarray(np.dstack([rgb, la]), 'RGBA').save(
+                os.path.join(out_dir, f"{name}_{layer['name']}.webp"), quality=88, method=6)
+            erase |= cv2.dilate(lm, np.ones((13, 13), np.uint8))
+            extras.append(layer['name'])
+        clean = cv2.inpaint(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), erase, 5, cv2.INPAINT_TELEA)
+        img = Image.fromarray(cv2.cvtColor(clean, cv2.COLOR_BGR2RGB))
+
     # 2. Frente: personagem com borda levemente suavizada
     alpha = cv2.GaussianBlur(m, (0, 0), 1.2)
     fg = np.dstack([np.array(img), alpha])
@@ -61,7 +85,7 @@ def main():
     bg = (bgr * (1 - soft) + filled * soft).astype(np.uint8)
     cv2.imwrite(os.path.join(out_dir, f'{name}_bg.jpg'), bg, [cv2.IMWRITE_JPEG_QUALITY, 84])
 
-    print(f'{name}: {img.width}x{img.height}, personagem = {coverage:.0%} da imagem → {out_dir}')
+    print(f'{name}: {img.width}x{img.height}, personagem = {coverage:.0%} da imagem, extras = {extras} → {out_dir}')
 
 
 if __name__ == '__main__':

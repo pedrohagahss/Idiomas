@@ -1,20 +1,17 @@
 /**
  * PARALLAX 3D das ilustrações
- * Duas camadas (fundo reconstruído + personagem recortado) que se movem em velocidades
- * diferentes: inclinação do celular, movimento do mouse ou, sem nenhum dos dois, um
- * balanço lento automático. Respeita "reduzir movimento" do aparelho.
+ * Várias camadas (fundo reconstruído, hologramas, personagem recortado…) que se movem em
+ * velocidades diferentes conforme a profundidade: inclinação do celular, movimento do mouse
+ * ou, sem nenhum dos dois, um balanço lento automático. Os hologramas ainda flutuam sozinhos.
+ * Respeita "reduzir movimento" do aparelho.
  */
 
 import { PARALLAX_LAYERS } from './parallax_manifest.js';
 
-const BG_SHIFT = 10;   // px — o fundo vai para um lado…
-const FG_SHIFT = 16;   // px — …e o personagem para o outro, mais longe
-
 export class ParallaxEngine {
   constructor() {
     this.wrap = null;
-    this.bg = null;
-    this.fg = null;
+    this.layers = [];            // [{ el, depth, float, scale, phase }]
     this.active = false;
     this.current = '';
     this.x = 0; this.y = 0;      // posição atual (suavizada)
@@ -32,17 +29,14 @@ export class ParallaxEngine {
     if (this.wrap) return;
     const wrap = document.createElement('div');
     wrap.className = 'parallax-wrap';
-    wrap.innerHTML = '<img class="parallax-layer parallax-bg" alt=""><img class="parallax-layer parallax-fg" alt="">';
     baseImg.insertAdjacentElement('afterend', wrap);
     this.wrap = wrap;
-    this.bg = wrap.querySelector('.parallax-bg');
-    this.fg = wrap.querySelector('.parallax-fg');
   }
 
   /** Chamado a cada troca de cena com a imagem dela. */
   apply(image, baseImg) {
-    const layers = PARALLAX_LAYERS[image];
-    if (!layers || !baseImg) {
+    const spec = PARALLAX_LAYERS[image];
+    if (!spec || !baseImg) {
       this.stop();
       return;
     }
@@ -50,14 +44,21 @@ export class ParallaxEngine {
     if (this.current !== image) {
       this.current = image;
       this.wrap.classList.remove('ready');
-      let pending = 2;
-      const done = () => { if (--pending === 0 && this.current === image) this.wrap.classList.add('ready'); };
-      // Se uma camada falhar, a ilustração plana continua visível por baixo
-      this.bg.onload = done;
-      this.fg.onload = done;
-      this.bg.onerror = this.fg.onerror = () => this.stop();
-      this.bg.src = layers.bg;
-      this.fg.src = layers.fg;
+      this.wrap.textContent = '';
+      let pending = spec.length;
+      this.layers = spec.map((l, i) => {
+        const el = document.createElement('img');
+        el.alt = '';
+        el.className = `parallax-layer parallax-${l.kind}` + (l.front ? ' parallax-front' : '');
+        el.style.animationDelay = `${-i * 0.9}s`;
+        el.onload = () => { if (--pending === 0 && this.current === image) this.wrap.classList.add('ready'); };
+        // Se uma camada falhar, a ilustração plana continua visível por baixo
+        el.onerror = () => this.stop();
+        el.src = l.src;
+        this.wrap.appendChild(el);
+        const front = l.kind === 'fg' || l.front;
+        return { el, depth: l.depth, float: l.float || 0, scale: front ? 1.1 : 1.07, phase: i * 1.7 };
+      });
     }
     this.wrap.style.display = 'block';
     this.active = true;
@@ -114,8 +115,12 @@ export class ParallaxEngine {
     }
     this.x += (this.tx - this.x) * 0.06;
     this.y += (this.ty - this.y) * 0.06;
-    this.bg.style.transform = `translate3d(${(-this.x * BG_SHIFT).toFixed(2)}px, ${(-this.y * BG_SHIFT * 0.6).toFixed(2)}px, 0) scale(1.07)`;
-    this.fg.style.transform = `translate3d(${(this.x * FG_SHIFT).toFixed(2)}px, ${(this.y * FG_SHIFT * 0.5).toFixed(2)}px, 0) scale(1.1)`;
+    for (const l of this.layers) {
+      const bob = l.float ? Math.sin(t / 1700 + l.phase) * l.float : 0;
+      const dx = this.x * l.depth;
+      const dy = this.y * l.depth * 0.55 + bob;
+      l.el.style.transform = `translate3d(${dx.toFixed(2)}px, ${dy.toFixed(2)}px, 0) scale(${l.scale})`;
+    }
     this.raf = requestAnimationFrame((n) => this.tick(n));
   }
 }
