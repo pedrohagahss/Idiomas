@@ -43,7 +43,7 @@ export class ParallaxEngine {
   /** Chamado a cada troca de cena com a imagem dela. */
   apply(image, baseImg) {
     const spec = PARALLAX_LAYERS[image];
-    if (!spec || !baseImg) {
+    if (!Array.isArray(spec) || !baseImg) {
       this.stop();
       return;
     }

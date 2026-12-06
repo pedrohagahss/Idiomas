@@ -1506,8 +1506,9 @@ class MassiveComicApp {
         bgImg.src = '../assets/img/p1_1.png';
       };
       // Cenas com camadas recortadas ganham profundidade 3D; as demais seguem planas
-      parallaxEngine.apply(scene.image, bgImg);
-    this.refreshEnvButton();
+      // Enfeites nunca podem impedir a cena de carregar
+    try { parallaxEngine.apply(scene.image, bgImg); } catch (e) { console.warn('parallax', e); }
+    try { this.refreshEnvButton(); } catch (e) { console.warn('env', e); }
     }
     document.getElementById('story-sfx').textContent = scene.sfx;
 
@@ -1640,7 +1641,7 @@ class MassiveComicApp {
     // Ambiente interativo: na primeira passagem por um cenário novo, depois da 1ª cena nele,
     // o aluno explora o lugar em francês (pulável; depois fica no botão "Explorar").
     const env = environmentScene.for(cur.image);
-    if (env && !masteryEngine.getEnv(env.id)) {
+    if (env && masteryEngine.getEnv && !masteryEngine.getEnv(env.id)) {
       if (this.isAutoPlay) this.toggleAutoPlay(false);
       masteryEngine.recordEnv(env.id);
       this.refreshEnvButton();
@@ -1670,7 +1671,7 @@ class MassiveComicApp {
   /** Botão "Explorar": selo NOVO enquanto o cenário atual não foi visitado. */
   refreshEnvButton() {
     const btn = document.getElementById('btn-tiktok-env');
-    if (!btn) return;
+    if (!btn || !masteryEngine.getEnv) return;
     const sc = massiveEngine.getScene(this.currentSceneNumber - 1);
     const env = sc && environmentScene.for(sc.image);
     btn.style.display = env ? '' : 'none';

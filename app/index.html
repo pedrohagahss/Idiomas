@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>Pedro Hagah — L'Aventure Francophone</title>
-  <link rel="stylesheet" href="styles.css?v=20261206_15">
+  <link rel="stylesheet" href="styles.css?v=20261206_16">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Chivo:ital,wght@0,800;0,900;1,800&family=Kalam:wght@700&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
@@ -586,6 +586,19 @@
   <audio id="speech-master-audio" preload="auto" playsinline webkit-playsinline style="display: none;"></audio>
   <audio id="theme-audio-player" preload="auto" playsinline></audio>
 
-  <script type="module" src="js/main.js?v=20261206_15"></script>
+  <!-- Versão única do app: TODOS os módulos JS recebem ?v= (mapa de importação), para o
+       navegador nunca misturar arquivos novos com antigos em cache. Ao publicar, troque só APP_VERSION
+       (e o ?v= do styles.css e do index.html da raiz). Módulo novo em js/ = incluir o nome na lista. -->
+  <script>
+    (function () {
+      var APP_VERSION = '20261206_16';
+      var MODULES = ['aligner', 'ambient', 'audio', 'audio_manifest', 'comic', 'environment', 'environments_data', 'flashcards', 'games', 'loader', 'main', 'minigame', 'parallax', 'parallax_manifest', 'progress', 'quiz', 'review', 'scoring', 'speech', 'story', 'story_engine'];
+      var imports = {};
+      MODULES.forEach(function (n) { imports['./js/' + n + '.js'] = './js/' + n + '.js?v=' + APP_VERSION; });
+      // document.write mantém a ordem normal de carga (o módulo roda antes do DOMContentLoaded)
+      document.write('<script type="importmap">' + JSON.stringify({ imports: imports }) + '<\/script>' +
+        '<script type="module" src="js/main.js?v=' + APP_VERSION + '"><\/script>');
+    })();
+  </script>
 </body>
 </html>

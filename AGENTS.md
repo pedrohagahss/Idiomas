@@ -20,7 +20,7 @@
 ## Regras do usuário (obrigatórias)
 - Responder sempre em **português do Brasil**.
 - Sempre oferecer **opções numeradas** de resposta ao final.
-- **Publicar direto para teste**: ao concluir e testar uma mudança, fazer merge em `main` (GitHub Pages) sem pedir confirmação — o usuário prefere testar no celular. Subir a versão `?v=` em `index.html` e `app/index.html` a cada publicação. Dar retorno curto e frequente durante o trabalho.
+- **Publicar direto para teste**: ao concluir e testar uma mudança, fazer merge em `main` (GitHub Pages) sem pedir confirmação — o usuário prefere testar no celular. Subir a versão `?v=` em `index.html` e `app/index.html` a cada publicação. Em `app/index.html` a versão dos módulos é `APP_VERSION` (mapa de importação); módulo novo em `app/js/` entra na lista `MODULES`. Dar retorno curto e frequente durante o trabalho.
 - Ao terminar algo: **testar ao vivo** e dar **aviso de voz** (sucesso ou erro) com a voz natural Piper — NUNCA SAPI:
   `powershell -ExecutionPolicy Bypass -File "C:\Users\seuca\.gemini\config\scripts\piper\speak_natural.ps1" "Texto"`
 
