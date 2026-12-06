@@ -686,6 +686,16 @@ class MassiveComicApp {
       tapPrev.onclick = () => this.prevScene();
     }
 
+    // Setas explícitas na barra de ações (além do toque nas laterais da imagem)
+    const barPrev = document.getElementById('btn-bar-prev');
+    const barNext = document.getElementById('btn-bar-next');
+    if (barPrev) barPrev.onclick = (e) => { e.stopPropagation(); this.prevScene(); };
+    if (barNext) barNext.onclick = (e) => { e.stopPropagation(); this.nextScene(); };
+
+    // Dica do microfone: some depois da primeira gravação e não volta
+    const micHint = document.getElementById('mic-hint');
+    if (micHint && masteryEngine.getSetting('micHintSeen', false)) micHint.remove();
+
     // Botão de alternar som ambiente de fundo no topo
     const btnAmbience = document.getElementById('btn-toggle-ambience');
     const ambienceIcon = document.getElementById('ambience-icon');
@@ -785,6 +795,11 @@ class MassiveComicApp {
           return;
         }
         if (this.isAutoPlay) this.toggleAutoPlay(false);
+        const micHint = document.getElementById('mic-hint');
+        if (micHint) {
+          micHint.remove();
+          masteryEngine.setSetting('micHintSeen', true);
+        }
         if (player) {
           try { player.pause(); player.currentTime = 0; } catch (_) {}
         }
@@ -1459,7 +1474,9 @@ class MassiveComicApp {
     document.getElementById('story-avatar').textContent = scene.avatar;
     document.getElementById('profile-name').textContent = scene.speaker_name;
     document.getElementById('profile-location').textContent = scene.location;
-    document.getElementById('story-scene-counter').textContent = `CENA #${scene.sceneNumber} / ${total}`;
+    document.getElementById('story-scene-counter').textContent = `${scene.sceneNumber} / ${total}`;
+    const barPrev = document.getElementById('btn-bar-prev');
+    if (barPrev) barPrev.disabled = clamped === 0;
 
     // 2. Imagem Vertical com Pré-carregamento Instantâneo
     const bgImg = document.getElementById('story-bg-img');

@@ -1,6 +1,6 @@
 # HANDOFF — Estado do projeto (fonte da verdade do progresso)
 
-**Última sessão:** 2026-11-17 · Claude — **v10 (no branch `claude/busy-fermi-wt121b`; o `main` publicado ainda é a v9)**. Correção de gravação/"Minha voz" relatada pelo usuário no celular. Causas encontradas: (1) o reconhecedor de fala encerrava sozinho e `speech.js` fechava a gravação junto (voz cortada, sem nota); (2) o botão "Minha voz" era mostrado mesmo sem áudio guardado; (3) uma única falha ligava para sempre o modo "só transcrição"; (4) a URL do áudio era revogada quando outra tela gravava; (5) tocar em parar durante o pedido de permissão deixava o microfone aberto. Agora: reconhecedor reiniciado até 4x sem cortar a voz; encerra sozinho após a fala ou quando as tentativas esgotam; "Minha voz" só aparece com áudio válido (≥1200 bytes) e tem reprodução com player alternativo e mensagem de erro; modo automático só desiste da gravação após 2 falhas seguidas; **seletor "Modo de gravação"** em Meu progresso (Automático / Só gravar minha voz / Só avaliar); anel de volume do microfone no botão (feedback de que está ouvindo). Testado ao vivo em Chromium com microfone e reconhecedor simulados; **ainda não testado em celular real**.
+**Última sessão:** 2026-12-06 · Claude — **v11 (no branch `claude/busy-fermi-wt121b`; o `main` publicado ainda é a v9)**. Redesenho de usabilidade da tela de leitura e da capa (bloco "v11" no fim de `styles.css` + pequenos ajustes em `index.html`/`main.js`): nova **barra de ações** `#story-action-bar` embaixo (‹ · Ouvir · 🎙️ grande · Minha voz · ›) — os botões `btn-tiktok-record/speak/playback` foram movidos da coluna lateral para ela (mesmos ids); "Minha voz" fica visível e apagado enquanto não há gravação; dica "Toque e fale a frase" até a 1ª gravação (`settings.micHintSeen`); ações secundárias (Notícia, Treino, Tradução, Catálogo) em coluna discreta no alto à direita; balão em largura total, sem texto justificado, tipografia maior; topo em uma linha (contador "1 / 38", chips só com ícone); capa com botão principal em largura total e 3 atalhos em grade; foco visível e `prefers-reduced-motion`. Inclui a v10 (correção de gravação/"Minha voz" + seletor "Modo de gravação"). Testado ao vivo em Chromium (390×844) com microfone e reconhecedor simulados; **ainda não testado em celular real**.
 **Próxima tarefa:** Validar em aparelho real (Safari iOS e Chrome Android) o reconhecimento de fala e o modo "só transcrição"; publicar a v8 no GitHub Pages (merge do branch `claude/busy-fermi-wt121b` em `main`). Pendência conhecida: `tools/serve.mjs` tem caminho Windows fixo e não roda em Linux (use `python3 -m http.server 5173`).
 
 ## Como continuar (para o próximo modelo)
@@ -56,6 +56,7 @@
 - [x] T4.9 Flashcards Révision (fim de capítulo + revisão do dia, repetição espaçada)
 - [x] T4.10 Link de progresso pelo WhatsApp (`#p=`), com fusão de progresso
 - [x] T4.11 Correção de gravação/Minha voz + modos de gravação (v10)
+- [x] T4.12 Redesenho de usabilidade v11 (barra de ações, balão, topo, capa)
 - [ ] T4.8 Teste em aparelho real (iOS Safari / Android Chrome)
 
 ## Fase 5 — Mídia (Ilustrações finais e áudio)

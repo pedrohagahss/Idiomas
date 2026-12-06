@@ -3698,3 +3698,239 @@ html, body.stories-body {
 .rec-mode-label { display: block; margin: 6px 0 4px; font-weight: 800; }
 .rec-mode-select { width: 100%; box-sizing: border-box; padding: 9px; border-radius: 8px; background: #0d1117; color: #e6edf3; border: 1px solid #30363d; font-size: 0.82rem; }
 .rec-mode-help { font-size: 0.76rem; color: #9fb0c7; margin: 6px 0 10px; }
+
+/* ==========================================================================
+   v11 — REDESENHO DE USABILIDADE
+   Tela de leitura: barra de ações com o microfone em destaque, balão em
+   largura total com tipografia limpa, topo compacto, ações secundárias no alto.
+   ========================================================================== */
+:root {
+  --bar-h: 86px;
+  --ui-surface: rgba(13, 17, 28, 0.82);
+  --ui-line: rgba(255, 255, 255, 0.16);
+}
+
+/* ---------- Topo compacto ---------- */
+.story-header { gap: 8px; }
+.story-profile { min-width: 0; flex: 1; }
+.profile-info { min-width: 0; }
+.profile-name, .profile-location {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+.story-header-right { gap: 6px; flex-shrink: 0; }
+.story-header-right > * {
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  border-radius: 999px !important;
+  background: var(--ui-surface) !important;
+  border: 1px solid var(--ui-line) !important;
+  box-shadow: none !important;
+  padding: 0 10px !important;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+#ambience-label, #autoplay-label { display: none; }
+#btn-toggle-ambience, #btn-toggle-autoplay { width: 34px; justify-content: center; padding: 0 !important; }
+#btn-toggle-autoplay.active { background: var(--story-yellow) !important; color: #000 !important; }
+.story-scene-counter { font-family: var(--font-comic-body); font-weight: 800; font-size: 0.86rem; letter-spacing: 0; }
+
+/* ---------- Ações secundárias: coluna discreta no alto, à direita ---------- */
+.tiktok-actions-dock {
+  top: calc(max(18px, env(safe-area-inset-top, 10px) + 10px) + 48px);
+  bottom: auto;
+  right: 10px;
+  gap: 10px;
+}
+.tiktok-actions-dock .tiktok-icon-circle {
+  width: 42px;
+  height: 42px;
+  border: 1px solid var(--ui-line);
+  background: var(--ui-surface);
+  box-shadow: none;
+}
+.tiktok-actions-dock .tiktok-label { font-family: var(--font-comic-body); font-weight: 800; font-size: 0.66rem; letter-spacing: 0; text-transform: none; text-shadow: 0 1px 3px #000; }
+.tiktok-actions-dock .tiktok-badge { display: none; }
+.tiktok-actions-dock .pulse-gold, .tiktok-actions-dock .pulse-blue { background: var(--ui-surface) !important; border-color: var(--ui-line) !important; animation: none; }
+.story-sfx-sticker { right: auto !important; left: 14px; }
+
+/* ---------- Balão: largura total, leitura confortável ---------- */
+.story-content-layer {
+  left: 10px;
+  right: 10px;
+  bottom: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px) + 8px);
+  gap: 6px;
+}
+.story-speech-bubble {
+  border-radius: 16px;
+  padding: 12px 14px;
+  max-height: 46dvh;
+  overflow-y: auto;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), var(--shadow-hard);
+}
+.story-fr-text {
+  font-size: 1.36rem;
+  font-weight: 800;
+  line-height: 1.42;
+  text-align: left !important;
+  word-spacing: normal;
+  letter-spacing: 0;
+  margin-bottom: 6px;
+}
+.story-fr-text .story-word { padding: 1px 2px; margin: 0; border-radius: 4px; }
+.story-pt-text {
+  font-family: var(--font-comic-body);
+  font-style: italic;
+  font-size: 1.04rem;
+  line-height: 1.4;
+  text-align: left !important;
+  word-spacing: normal;
+  padding-top: 8px;
+  margin-top: 6px;
+}
+.story-pt-text .pt-word { padding: 0 1px; margin: 0; }
+.story-ipa-badge { font-size: 0.8rem; color: #64748b; margin-top: 6px; line-height: 1.35; word-break: break-word; }
+.bubble-hint-tap { font-size: 0.74rem; font-weight: 700; }
+.story-caption-card { border-radius: 10px; padding: 6px 10px; font-size: 0.78rem; line-height: 1.25; }
+.bubble-feedback-commentary { font-size: 0.9rem; padding: 8px 10px; margin-top: 10px; line-height: 1.4; }
+.bubble-heard-line { font-size: 0.82rem; }
+.bubble-next-btn, #btn-bubble-drill-action { font-size: 0.86rem !important; padding: 6px 12px !important; border-radius: 8px !important; margin-top: 4px; }
+.bubble-score-badge { font-size: 0.82rem; padding: 3px 10px; }
+
+/* ---------- Barra de ações principais ---------- */
+.story-action-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 110;
+  height: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px));
+  padding: 0 10px env(safe-area-inset-bottom, 0px);
+  display: grid;
+  grid-template-columns: 44px 1fr 84px 1fr 44px;
+  align-items: center;
+  justify-items: center;
+  background: linear-gradient(to top, rgba(5, 8, 15, 0.96) 55%, rgba(5, 8, 15, 0));
+}
+.bar-btn {
+  position: relative;
+  min-width: 56px;
+  min-height: 56px;
+  display: flex !important;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  background: transparent;
+  border: none;
+  color: #fff;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.1s ease, opacity 0.15s ease;
+}
+.bar-btn:active { transform: scale(0.93); }
+.bar-btn .bar-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-line);
+}
+.bar-btn .bar-label { font-family: var(--font-comic-body); font-weight: 800; font-size: 0.74rem; color: #cbd5e1; }
+.bar-nav .bar-icon { width: 40px; height: 40px; font-size: 1.9rem; line-height: 1; padding-bottom: 4px; background: transparent; }
+.bar-nav:disabled { opacity: 0.25; pointer-events: none; }
+
+.bar-mic .bar-icon {
+  width: 66px;
+  height: 66px;
+  font-size: 1.9rem;
+  background: var(--story-red);
+  border: 3px solid #fff;
+  box-shadow: 0 6px 18px rgba(255, 0, 85, 0.45);
+  margin-top: -14px;
+}
+.bar-mic .bar-label { color: #fff; }
+.bar-mic.recording .bar-icon {
+  background: #b91c1c !important;
+  border-color: var(--story-yellow) !important;
+  animation: none;
+  box-shadow: 0 0 0 calc(4px + var(--mic-level, 0) * 18px) rgba(239, 68, 68, 0.45);
+  transition: box-shadow 0.1s linear;
+}
+#btn-tiktok-record.recording { box-shadow: none; }
+
+.bar-playback .bar-icon { background: var(--story-green); color: #000; border-color: transparent; }
+/* Sem gravação ainda: o botão fica visível, apagado, para o aluno saber que existe */
+.bar-playback[style*="display: none"] { opacity: 0.3; }
+.bar-playback[style*="display: none"] .bar-icon { background: var(--ui-surface); color: #fff; border-color: var(--ui-line); }
+.bar-playback.playing .bar-icon { box-shadow: 0 0 0 5px rgba(0, 245, 155, 0.35); }
+
+.mic-hint {
+  position: absolute;
+  bottom: calc(100% + 18px);
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  background: var(--story-yellow);
+  color: #000;
+  font-family: var(--font-comic-body);
+  font-weight: 800;
+  font-size: 0.78rem;
+  padding: 6px 12px;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+  animation: micHintBob 1.6s ease-in-out infinite;
+}
+.mic-hint::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -6px;
+  border: 6px solid transparent;
+  border-top-color: var(--story-yellow);
+}
+@keyframes micHintBob { 50% { transform: translate(-50%, -4px); } }
+
+/* As zonas de toque laterais não cobrem a barra nem o balão */
+.story-tap-left, .story-tap-right { bottom: calc(var(--bar-h) + 40dvh) !important; }
+
+/* ---------- Capa: hierarquia clara dos botões ---------- */
+.billboard-actions-row { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 8px !important; }
+.billboard-actions-row .btn-billboard-play { grid-column: 1 / -1; justify-content: center; min-height: 52px; font-size: 1.05rem; text-align: center; }
+.billboard-actions-row .btn-billboard-book {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 60px;
+  padding: 8px 6px;
+  font-size: 0.78rem;
+  line-height: 1.15;
+  text-align: center;
+  white-space: normal;
+}
+.billboard-actions-row .btn-billboard-book .btn-sym { font-size: 1.25rem; margin: 0; }
+.rail-hint { display: none; }
+
+/* ---------- Acessibilidade ---------- */
+button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid var(--story-yellow); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
+
+/* Telas largas: a leitura continua em coluna de celular, centralizada */
+@media (min-width: 700px) {
+  .story-content-layer, .story-action-bar { max-width: 560px; left: 50%; right: auto; width: 100%; transform: translateX(-50%); }
+  .story-action-bar { background: none; }
+}
+/* Enquanto a dica do microfone existe, o balão sobe para não ficar coberto */
+.story-viewport:has(.mic-hint) .story-content-layer { bottom: calc(var(--bar-h) + env(safe-area-inset-bottom, 0px) + 46px); }
