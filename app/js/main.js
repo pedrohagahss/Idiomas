@@ -11,6 +11,7 @@ import { ambientEngine } from './ambient.js';
 import { frenchMiniGame } from './minigame.js';
 import { masteryEngine } from './progress.js';
 import { reviewSession } from './review.js';
+import { parallaxEngine } from './parallax.js';
 
 class MassiveComicApp {
   constructor() {
@@ -297,6 +298,7 @@ class MassiveComicApp {
 
   openWorkAt(workId, sceneIdx = 0) {
     naturalVoice.unlock();
+    parallaxEngine.requestMotionPermission();
     massiveEngine.selectWork(workId);
     const modal = document.getElementById('book-catalog-modal');
     if (modal) modal.style.display = 'none';
@@ -311,6 +313,7 @@ class MassiveComicApp {
   }
 
   showHub() {
+    parallaxEngine.stop();
     document.getElementById('story-viewport').style.display = 'none';
     document.getElementById('comic-cover-hub').style.display = 'block';
     this.refreshHubProgress();
@@ -1485,6 +1488,8 @@ class MassiveComicApp {
       bgImg.onerror = () => {
         bgImg.src = '../assets/img/p1_1.png';
       };
+      // Cenas com camadas recortadas ganham profundidade 3D; as demais seguem planas
+      parallaxEngine.apply(scene.image, bgImg);
     }
     document.getElementById('story-sfx').textContent = scene.sfx;
 

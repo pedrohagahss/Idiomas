@@ -1,6 +1,6 @@
 # HANDOFF — Estado do projeto (fonte da verdade do progresso)
 
-**Última sessão:** 2026-12-06 · Claude — **v12 publicada no GitHub Pages** (`main`; a v9 anterior está guardada no ramo `backup/v9-publicada`). (A) **Défi — treino refeito como jogo**: `js/games.js` (puro; `node tools/test_games.mjs`) gera 7 rodadas do capítulo inteiro — `tense` (verbo, 2x), `cloze` (palavra que falta), `listen` (ouvir e escolher o significado), `match` (pares FR↔PT), `build` (montar a frase tocando na ordem), `speak` (falar, pode pular). `js/minigame.js` reescrito (mesma API `frenchMiniGame.show(cena, aoConcluir, chapterId)`): abertura com o verbo para consultar, pontos + combo 🔥, avanço automático no acerto, resultado com estrelas, recorde por capítulo em `progress.data.games` (entra no link de progresso). O resumo da Révision ganhou o botão "🎮 Jogar o défi". (B) **v11**: barra de ações `#story-action-bar` na leitura, balão em largura total, topo compacto, capa reorganizada. (C) Acabamento: cabeçalho e modos de tradução da Notícia cabem no celular. (D) **v10**: correção de gravação/"Minha voz" + "Modo de gravação". Testado ao vivo em Chromium 390×844 com microfone e reconhecedor simulados; **falta teste em celular real**.
+**Última sessão:** 2026-12-06 · Claude — **v13 publicada no GitHub Pages** (`main`; v9 guardada em `backup/v9-publicada`). **Teste de parallax 3D na imagem da cena 1** (`assets/img/p1_1.png`, usada por 13 cenas): `tools/make_parallax.py` (roda FORA do app; precisa de `rembg onnxruntime opencv-python-headless pillow numpy`) recorta o personagem com o modelo isnet-general-use e reconstrói o fundo por inpainting → `assets/img/layers/<nome>_fg.webp` + `<nome>_bg.jpg` (~150 KB cada). `app/js/parallax_manifest.js` (dados: imagem → camadas) e `app/js/parallax.js` (motor): camadas movem em sentidos opostos pela inclinação do celular (`deviceorientation`; no iOS pede permissão no 1º toque em `openWorkAt`), pelo mouse, ou num balanço automático lento; respeita `prefers-reduced-motion`; se uma camada falhar, volta à ilustração plana. O app tem só **14 imagens distintas para 308 cenas** — faltam 13 imagens para cobrir tudo (rodar o script em cada uma e registrar no manifesto). Anteriores nesta leva: v12 Défi (jogo de 7 rodadas), v11 redesenho da leitura, v10 correção de gravação. Testado em Chromium 390×844; **falta teste em celular real** (sensor de movimento só existe lá).
 **Próxima tarefa:** Validar em aparelho real (Safari iOS e Chrome Android) o reconhecimento de fala e o modo "só transcrição"; publicar a v8 no GitHub Pages (merge do branch `claude/busy-fermi-wt121b` em `main`). Pendência conhecida: `tools/serve.mjs` tem caminho Windows fixo e não roda em Linux (use `python3 -m http.server 5173`).
 
 ## Como continuar (para o próximo modelo)
@@ -61,6 +61,8 @@
 - [ ] T4.8 Teste em aparelho real (iOS Safari / Android Chrome)
 
 ## Fase 5 — Mídia (Ilustrações finais e áudio)
+- [x] T5.0 Teste de parallax 3D na cena 1 (recorte + camadas + motor)
+- [ ] T5.0b Estender o parallax às outras 13 imagens (após aprovação do usuário)
 - [ ] T5.1 Gerar ilustrações estilo HQ por painel a partir de `visual_description` (salvar em `assets/img/<panel_id>.png`)
 - [ ] T5.2 (Opcional) Áudios fr-FR com Piper local (voz `fr_FR-siwis-medium`) em `assets/audio/<panel_id>_<n>.wav`
 
