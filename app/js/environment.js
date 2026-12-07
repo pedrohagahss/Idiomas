@@ -24,7 +24,12 @@ export class EnvironmentScene {
     this.mode = 'explore';
     this.quiz = null;
     this.voiceToken = 0;
-    this.px = new ParallaxEngine({ zoom: 0.45, depth: 0.6 });
+    // Cenário em planos 3D: inclina com o celular, gira ao arrastar; os pontos seguem seus planos
+    this.px = new ParallaxEngine({
+      zoom: 1, depth: 1.25,
+      onReady: () => this.bindSpotsToLayers(),
+      onFrame: (x, y) => this.frame(x, y)
+    });
   }
 
   for(image) { return environmentFor(image); }
@@ -50,6 +55,7 @@ export class EnvironmentScene {
           <div class="env-stage" id="env-stage">
             <img class="env-img" id="env-img" alt="">
             <div class="env-spots" id="env-spots"></div>
+            <div class="env-drag-hint" id="env-drag-hint">↔ Incline o celular ou arraste para olhar em volta</div>
           </div>
         </div>
         <footer class="env-panel" id="env-panel"></footer>
@@ -57,6 +63,9 @@ export class EnvironmentScene {
     document.body.appendChild(el);
     this.el = el;
     el.querySelector('#env-close').onclick = () => this.close();
+    const stage = el.querySelector('#env-stage');
+    this.px.enableDrag(stage);
+    stage.addEventListener('pointermove', () => { if (this.px.dragging) el.querySelector('#env-drag-hint').classList.add('gone'); });
   }
 
   open({ env, continueLabel = 'Continuar a história ▶', onClose = null }) {
@@ -75,8 +84,10 @@ export class EnvironmentScene {
     const img = this.el.querySelector('#env-img');
     img.src = env.images[0];
     this.el.style.display = 'flex';
-    this.px.apply(env.images[0], img);
+    this.el.querySelector('#env-drag-hint').classList.remove('gone');
+    this.spotLayer = [];
     this.renderSpots();
+    this.px.apply(env.images[0], img);
     this.renderExplore(null);
   }
 
@@ -109,6 +120,29 @@ export class EnvironmentScene {
     box.querySelectorAll('.env-spot').forEach(b => {
       b.onclick = (e) => { e.stopPropagation(); this.tapSpot(Number(b.dataset.i)); };
     });
+  }
+
+  /** Descobre em qual plano 3D está cada objeto, para o ponto acompanhar o plano. */
+  bindSpotsToLayers() {
+    if (!this.env) return;
+    this.spotLayer = this.env.spots.map(s => this.px.layerAt(s.x / ENV_SIZE[0], s.y / ENV_SIZE[1]));
+    setTimeout(() => { const h = this.el.querySelector('#env-drag-hint'); if (h) h.classList.add('gone'); }, 5000);
+  }
+
+  /** A cada quadro: inclina o "cartão" do cenário e move cada ponto junto com o seu plano. */
+  frame(x, y) {
+    const stage = this.el.querySelector('#env-stage');
+    stage.style.transform = `rotateY(${(x * 7).toFixed(2)}deg) rotateX(${(-y * 5).toFixed(2)}deg)`;
+    const w = stage.clientWidth, h = stage.clientHeight;
+    const spots = this.el.querySelectorAll('.env-spot');
+    for (let i = 0; i < spots.length; i++) {
+      const l = this.px.layers[this.spotLayer[i] || 0];
+      if (!l) continue;
+      const s = this.env.spots[i];
+      const ox = (s.x / ENV_SIZE[0] - 0.5) * w * (l.scale - 1) + l.dx;
+      const oy = (s.y / ENV_SIZE[1] - 0.5) * h * (l.scale - 1) + l.dy;
+      spots[i].style.transform = `translate(${ox.toFixed(1)}px, ${oy.toFixed(1)}px)`;
+    }
   }
 
   spotEl(i) { return this.el.querySelector(`.env-spot[data-i="${i}"]`); }

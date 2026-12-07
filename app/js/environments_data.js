@@ -42,7 +42,7 @@ export const ENVIRONMENTS = [
       { x: 310, y: 265, fr: 'le panneau', pt: 'a placa', ex: 'Le panneau indique le contrôle des passeports.', ex_pt: 'A placa indica o controle de passaportes.' },
       { x: 410, y: 372, fr: 'le drapeau', pt: 'a bandeira', ex: 'Le drapeau français est bleu, blanc, rouge.', ex_pt: 'A bandeira francesa é azul, branca e vermelha.' },
       { x: 420, y: 880, fr: 'le passeport', pt: 'o passaporte', ex: 'Voici mon passeport.', ex_pt: 'Aqui está meu passaporte.' },
-      { x: 630, y: 640, fr: 'le douanier', pt: 'o agente da alfândega', ex: 'Le douanier vérifie les papiers.', ex_pt: 'O agente verifica os documentos.' },
+      { x: 665, y: 790, fr: 'le douanier', pt: 'o agente da alfândega', ex: 'Le douanier vérifie les papiers.', ex_pt: 'O agente verifica os documentos.' },
       { x: 500, y: 665, fr: "l'avion", pt: 'o avião', ex: "L'avion vient d'atterrir.", ex_pt: 'O avião acabou de pousar.' },
       { x: 470, y: 1030, fr: 'le guichet', pt: 'o guichê', ex: 'Avancez jusqu’au guichet, s’il vous plaît.', ex_pt: 'Avance até o guichê, por favor.' }
     ]
@@ -54,7 +54,7 @@ export const ENVIRONMENTS = [
       { x: 255, y: 300, fr: "le jet d'eau", pt: 'o jato d’água', ex: "Le jet d'eau est le symbole de Genève.", ex_pt: 'O jato d’água é o símbolo de Genebra.' },
       { x: 660, y: 500, fr: 'les montagnes', pt: 'as montanhas', ex: 'Les montagnes sont couvertes de neige.', ex_pt: 'As montanhas estão cobertas de neve.' },
       { x: 70, y: 770, fr: 'le lac', pt: 'o lago', ex: 'Le lac est calme ce matin.', ex_pt: 'O lago está calmo esta manhã.' },
-      { x: 280, y: 1130, fr: 'le manteau', pt: 'o casaco', ex: 'Il porte un manteau bleu.', ex_pt: 'Ele veste um casaco azul.' },
+      { x: 200, y: 930, fr: 'le manteau', pt: 'o casaco', ex: 'Il porte un manteau bleu.', ex_pt: 'Ele veste um casaco azul.' },
       { x: 650, y: 1110, fr: 'le parchemin', pt: 'o pergaminho', ex: 'Il lit un vieux parchemin.', ex_pt: 'Ele lê um velho pergaminho.' },
       { x: 680, y: 830, fr: 'la rambarde', pt: 'o guarda-corpo', ex: 'Ne te penche pas sur la rambarde.', ex_pt: 'Não se debruce no guarda-corpo.' }
     ]
@@ -79,7 +79,7 @@ export const ENVIRONMENTS = [
       { x: 500, y: 140, fr: 'la verrière', pt: 'a claraboia', ex: 'La lumière entre par la verrière.', ex_pt: 'A luz entra pela claraboia.' },
       { x: 560, y: 640, fr: "l'escalier", pt: 'a escada', ex: "Prenez l'escalier pour monter.", ex_pt: 'Pegue a escada para subir.' },
       { x: 110, y: 740, fr: 'la bande dessinée', pt: 'a história em quadrinhos', ex: "J'adore la bande dessinée belge.", ex_pt: 'Adoro os quadrinhos belgas.' },
-      { x: 600, y: 1040, fr: 'la vitrine', pt: 'a vitrine', ex: 'Les planches sont dans la vitrine.', ex_pt: 'As pranchas estão na vitrine.' },
+      { x: 130, y: 1060, fr: 'la vitrine', pt: 'a vitrine', ex: 'Les planches sont dans la vitrine.', ex_pt: 'As pranchas estão na vitrine.' },
       { x: 440, y: 1065, fr: 'le livre', pt: 'o livro', ex: 'Il tient un livre à la main.', ex_pt: 'Ele segura um livro na mão.' }
     ]
   },
@@ -116,9 +116,9 @@ export const ENVIRONMENTS = [
       { x: 95, y: 600, fr: 'le coucher de soleil', pt: 'o pôr do sol', ex: 'Le coucher de soleil est magnifique.', ex_pt: 'O pôr do sol é magnífico.' },
       { x: 560, y: 800, fr: 'le griot', pt: 'o griô (contador de histórias)', ex: 'Le griot raconte une histoire.', ex_pt: 'O griô conta uma história.' },
       { x: 590, y: 1150, fr: 'la kora', pt: 'a kora (instrumento)', ex: 'La kora est un instrument à cordes.', ex_pt: 'A kora é um instrumento de cordas.' },
-      { x: 300, y: 1150, fr: 'le tapis', pt: 'o tapete', ex: 'Ils sont assis sur le tapis.', ex_pt: 'Eles estão sentados no tapete.' },
+      { x: 190, y: 1120, fr: 'le tapis', pt: 'o tapete', ex: 'Ils sont assis sur le tapis.', ex_pt: 'Eles estão sentados no tapete.' },
       { x: 105, y: 1040, fr: 'la bouteille', pt: 'a garrafa', ex: "Il y a une bouteille d'eau.", ex_pt: 'Há uma garrafa d’água.' },
-      { x: 200, y: 580, fr: 'le phare', pt: 'o farol', ex: 'Le phare guide les bateaux.', ex_pt: 'O farol guia os barcos.' }
+      { x: 250, y: 250, fr: 'la branche', pt: 'o galho', ex: 'La branche du baobab est très longue.', ex_pt: 'O galho do baobá é muito comprido.' }
     ]
   },
   {
@@ -154,7 +154,7 @@ export const ENVIRONMENTS = [
       { x: 330, y: 300, fr: 'le ciel', pt: 'o céu', ex: 'Le ciel devient violet.', ex_pt: 'O céu fica roxo.' },
       { x: 545, y: 800, fr: "l'explorateur", pt: 'o explorador', ex: "L'explorateur marche depuis ce matin.", ex_pt: 'O explorador caminha desde hoje cedo.' },
       { x: 560, y: 1230, fr: 'les bottes', pt: 'as botas', ex: 'Ses bottes sont pleines de poussière.', ex_pt: 'As botas dele estão cheias de poeira.' },
-      { x: 380, y: 740, fr: "l'horizon", pt: 'o horizonte', ex: "Le soleil descend à l'horizon.", ex_pt: 'O sol desce no horizonte.' }
+      { x: 230, y: 770, fr: "l'horizon", pt: 'o horizonte', ex: "Le soleil descend à l'horizon.", ex_pt: 'O sol desce no horizonte.' }
     ]
   },
   {
@@ -163,10 +163,10 @@ export const ENVIRONMENTS = [
     spots: [
       { x: 380, y: 420, fr: 'le rocher', pt: 'o rochedo', ex: 'Le palais est sur le rocher.', ex_pt: 'O palácio fica sobre o rochedo.' },
       { x: 620, y: 660, fr: 'le port', pt: 'o porto', ex: 'Le port est plein de bateaux.', ex_pt: 'O porto está cheio de barcos.' },
-      { x: 540, y: 780, fr: 'le yacht', pt: 'o iate', ex: 'Ce yacht coûte une fortune.', ex_pt: 'Esse iate custa uma fortuna.' },
-      { x: 330, y: 1150, fr: 'le balcon', pt: 'a sacada', ex: 'Il regarde la mer depuis le balcon.', ex_pt: 'Ele olha o mar da sacada.' },
+      { x: 610, y: 850, fr: 'le yacht', pt: 'o iate', ex: 'Ce yacht coûte une fortune.', ex_pt: 'Esse iate custa uma fortuna.' },
+      { x: 120, y: 1240, fr: 'le balcon', pt: 'a sacada', ex: 'Il regarde la mer depuis le balcon.', ex_pt: 'Ele olha o mar da sacada.' },
       { x: 640, y: 1140, fr: 'la plante', pt: 'a planta', ex: 'La plante est dans un pot.', ex_pt: 'A planta está num vaso.' },
-      { x: 250, y: 800, fr: 'le costume', pt: 'o terno', ex: 'Il porte un costume bleu.', ex_pt: 'Ele usa um terno azul.' }
+      { x: 215, y: 880, fr: 'le costume', pt: 'o terno', ex: 'Il porte un costume bleu.', ex_pt: 'Ele usa um terno azul.' }
     ]
   },
   {
@@ -187,10 +187,10 @@ export const ENVIRONMENTS = [
     spots: [
       { x: 260, y: 290, fr: 'le château', pt: 'o castelo', ex: 'Le château domine la vieille ville.', ex_pt: 'O castelo domina a cidade velha.' },
       { x: 60, y: 700, fr: 'la neige', pt: 'a neve', ex: 'Il y a beaucoup de neige en hiver.', ex_pt: 'Há muita neve no inverno.' },
-      { x: 415, y: 620, fr: 'le lampadaire', pt: 'o poste de luz', ex: 'Le lampadaire est allumé.', ex_pt: 'O poste está aceso.' },
+      { x: 415, y: 590, fr: 'le lampadaire', pt: 'o poste de luz', ex: 'Le lampadaire est allumé.', ex_pt: 'O poste está aceso.' },
       { x: 240, y: 770, fr: "l'écharpe", pt: 'o cachecol', ex: 'Mets ton écharpe, il fait froid.', ex_pt: 'Ponha o cachecol, está frio.' },
       { x: 700, y: 1030, fr: 'la promenade', pt: 'o calçadão', ex: 'On marche sur la promenade en bois.', ex_pt: 'Caminhamos pelo calçadão de madeira.' },
-      { x: 725, y: 640, fr: 'le fleuve', pt: 'o rio', ex: 'Le fleuve Saint-Laurent est gelé.', ex_pt: 'O rio São Lourenço está congelado.' }
+      { x: 735, y: 705, fr: 'le fleuve', pt: 'o rio', ex: 'Le fleuve Saint-Laurent est gelé.', ex_pt: 'O rio São Lourenço está congelado.' }
     ]
   }
 ];

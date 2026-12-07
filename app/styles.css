@@ -4084,10 +4084,9 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3p
 .parallax-wrap { position: absolute; inset: 0; overflow: hidden; display: none; opacity: 0; transition: opacity 0.35s ease; }
 .parallax-wrap.ready { opacity: 1; }
 .parallax-layer { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center center; will-change: transform; transform: scale(1.07); }
-.parallax-fg { transform: scale(1.1); transform-origin: 50% 100%; filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55)); }
+.parallax-fg { filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.5)); }
 
 /* ---------- v14: hologramas em camadas próprias no parallax ---------- */
-.parallax-front { transform: scale(1.1); transform-origin: 50% 100%; }
 .parallax-holo { filter: drop-shadow(0 0 7px rgba(80, 235, 255, 0.55)); animation: holo-pulse 3.6s ease-in-out infinite; }
 @keyframes holo-pulse {
   0%, 100% { opacity: 0.86; }
@@ -4148,4 +4147,12 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3p
 .env-result { text-align: center; display: flex; flex-direction: column; gap: 2px; }
 .env-stars { font-size: 1.7rem; letter-spacing: 4px; }
 @media (prefers-reduced-motion: reduce) { .env-dot, .env-btn.pulse { animation: none; } }
+
+/* ---------- v17: ambiente 3D (arrastar/inclinar, pontos presos aos planos) ---------- */
+.env-stage-wrap { perspective: 900px; }
+.env-stage { touch-action: none; cursor: grab; transform-style: preserve-3d; will-change: transform; user-select: none; -webkit-user-select: none; }
+.env-stage:active { cursor: grabbing; }
+.env-spot { will-change: transform; }
+.env-drag-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 4; background: rgba(0, 0, 0, 0.72); color: #fff; font-weight: 800; font-size: 0.72rem; padding: 5px 12px; border-radius: 999px; pointer-events: none; white-space: nowrap; transition: opacity 0.4s; }
+.env-drag-hint.gone { opacity: 0; }
 
