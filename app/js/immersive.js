@@ -13,6 +13,8 @@ import { IM_CAST, IM_SETS, IM_STORIES } from './immersive_data.js';
 import { PARALLAX_LAYERS } from './parallax_manifest.js';
 import { ENV_SIZE, environmentFor } from './environments_data.js';
 import { naturalVoice } from './audio.js';
+import { ambientEngine } from './ambient.js';
+import { IM_AUDIO } from './immersive_audio.js';
 import { speechEngine } from './speech.js';
 import { masteryEngine } from './progress.js';
 
@@ -28,6 +30,21 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const kFor = (z) => (PERSPECTIVE - z) / PERSPECTIVE;   // compensa a perspectiva: em repouso tudo se alinha
 
 let motionAsked = false;
+
+/** Nome do MP3 da fala (FNV-1a 32 bits, igual a tools/make_im_voices.py). */
+function voiceFile(who, text) {
+  const t = `${who}|${text}`;
+  let h = 0x811c9dc5;
+  for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return `${who}_${h.toString(16).padStart(8, '0')}`;
+}
+
+const PROPS = {
+  // torre de igreja com cruz (silhueta em primeiro plano)
+  clocher: '<svg viewBox="0 0 120 400" preserveAspectRatio="xMidYMax meet"><g fill="#05070d" stroke="#000" stroke-width="2"><rect x="56" y="0" width="8" height="70"/><rect x="38" y="20" width="44" height="8"/><polygon points="60,60 96,210 24,210"/><rect x="24" y="206" width="72" height="200"/><rect x="14" y="250" width="92" height="10"/></g><rect x="48" y="285" width="24" height="42" rx="12" fill="#ffc94a" opacity="0.85"/></svg>',
+  // dois olhos vermelhos no céu
+  yeux: '<svg viewBox="0 0 200 70"><defs><radialGradient id="imEye"><stop offset="0" stop-color="#fff2a8"/><stop offset="0.35" stop-color="#ff2a1f"/><stop offset="1" stop-color="#ff2a1f" stop-opacity="0"/></radialGradient></defs><ellipse cx="52" cy="36" rx="46" ry="26" fill="url(#imEye)" transform="rotate(12 52 36)"/><ellipse cx="148" cy="36" rx="46" ry="26" fill="url(#imEye)" transform="rotate(-12 148 36)"/></svg>'
+};
 
 // ============ Escolha de modo na abertura ============
 export function showModeChooser(onClassic) {
@@ -46,7 +63,7 @@ export function showModeChooser(onClassic) {
         </button>
         <button class="mode-card mode-new" id="mode-immersive">
           <span class="mode-emoji">🌀</span>
-          <span class="mode-text"><b>Modo imersivo 3D <em>novo · experimental</em></b><small>Você entra no cenário: gire o celular para olhar em volta, os balões de HQ aparecem um a um. História inédita «&nbsp;Le Signal&nbsp;».</small></span>
+          <span class="mode-text"><b>Modo imersivo 3D <em>novo · experimental</em></b><small>Você entra no cenário: gire o celular para olhar em volta, os balões de HQ aparecem um a um, com vozes e som ambiente. Escolha a história — comece por «&nbsp;La Chasse-galerie&nbsp;».</small></span>
         </button>
         <p class="mode-foot">Dá para trocar de modo a qualquer momento.</p>
       </div>`;
@@ -58,14 +75,14 @@ export function showModeChooser(onClassic) {
 }
 
 // ============ Formas dos balões (SVG) ============
-function burstSvg(w, h, fill) {
+function burstSvg(w, h, fill, stroke = '#000') {
   const n = 20, pts = [];
   for (let i = 0; i < n * 2; i++) {
     const a = (Math.PI * i) / n - Math.PI / 2;
     const r = i % 2 ? 0.76 + 0.05 * Math.sin(i * 2.3) : 1;
     pts.push(`${(w / 2 + (w / 2 - 3) * r * Math.cos(a)).toFixed(1)},${(h / 2 + (h / 2 - 3) * r * Math.sin(a)).toFixed(1)}`);
   }
-  return `<svg class="im-shape" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polygon points="${pts.join(' ')}" fill="${fill}" stroke="#000" stroke-width="3.5" stroke-linejoin="round"/></svg>`;
+  return `<svg class="im-shape" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}"><polygon points="${pts.join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="3.5" stroke-linejoin="round"/></svg>`;
 }
 
 function cloudSvg(w, h) {
@@ -87,8 +104,8 @@ function tailSvg(from, to, kind) {
   const fx = from.x - x0, fy = from.y - y0, tx = to.x - x0, ty = to.y - y0;
   const len = Math.hypot(tx - fx, ty - fy) || 1;
   const nx = -(ty - fy) / len, ny = (tx - fx) / len;
-  const fill = kind === 'shout' ? '#ffee32' : kind === 'robot' ? '#06222b' : '#fff';
-  const stroke = kind === 'robot' ? '#4fe3ff' : '#000';
+  const fill = kind === 'shout' ? '#ffee32' : kind === 'robot' ? '#06222b' : kind === 'devil' ? '#160303' : '#fff';
+  const stroke = kind === 'robot' ? '#4fe3ff' : kind === 'devil' ? '#ff3b2f' : '#000';
   let body;
   if (kind === 'think') {
     body = [0.3, 0.62, 0.9].map((t, i) => `<circle cx="${(fx + (tx - fx) * t).toFixed(1)}" cy="${(fy + (ty - fy) * t).toFixed(1)}" r="${7 - i * 2}" fill="#fff" stroke="#000" stroke-width="2.5"/>`).join('');
@@ -113,6 +130,8 @@ export class ImmersiveMode {
     this.showPt = true;
     this.recording = false;
     this.voiceToken = 0;
+    this.audio = null;
+    this.camKey = '';
     this.reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   }
 
@@ -126,10 +145,14 @@ export class ImmersiveMode {
     el.style.display = 'none';
     el.innerHTML = `
       <div class="im-view" id="im-view"><div class="im-world" id="im-world"></div></div>
+      <div class="im-tint" id="im-tint"></div>
+      <div class="im-snow" id="im-snow"></div>
+      <div class="im-flash" id="im-flash"></div>
       <div class="im-vignette"></div>
       <header class="im-top">
-        <button class="im-chip" id="im-exit" aria-label="Sair do modo imersivo">✕ Modos</button>
+        <button class="im-chip" id="im-exit" aria-label="Voltar à lista de histórias">☰ Histórias</button>
         <div class="im-head"><b id="im-story"></b><span id="im-scene"></span></div>
+        <button class="im-chip im-chip-s" id="im-snd" aria-label="Ligar ou desligar o som ambiente">🎧</button>
         <button class="im-chip" id="im-pt" aria-label="Mostrar ou ocultar a tradução">🇧🇷 ON</button>
       </header>
       <div class="im-bar"><i id="im-bar-fill"></i></div>
@@ -142,12 +165,18 @@ export class ImmersiveMode {
           <button class="im-btn im-mic" id="im-mic" aria-label="Repetir a fala no microfone">🎙️</button>
           <button class="im-btn im-next" id="im-next" aria-label="Próxima fala">▶</button>
         </nav>
-      </footer>`;
+      </footer>
+      <section class="im-lib" id="im-lib"></section>`;
     document.body.appendChild(el);
     this.el = el;
     this.world = el.querySelector('#im-world');
     const $ = (id) => el.querySelector(id);
-    $('#im-exit').onclick = () => this.close();
+    $('#im-exit').onclick = () => this.showLibrary();
+    $('#im-snd').onclick = () => {
+      ambientEngine.ensureContext();
+      const on = ambientEngine.toggleMute();
+      $('#im-snd').classList.toggle('off', !on);
+    };
     $('#im-pt').onclick = () => {
       this.showPt = !this.showPt;
       $('#im-pt').textContent = this.showPt ? '🇧🇷 ON' : '🇧🇷 OFF';
@@ -159,9 +188,9 @@ export class ImmersiveMode {
     $('#im-say').onclick = () => this.speakCurrent();
     $('#im-mic').onclick = () => this.toggleMic();
     this.bindCamera($('#im-view'));
-    window.addEventListener('resize', () => { if (this.isOpen()) this.buildScene(true); });
+    window.addEventListener('resize', () => { if (this.isOpen() && !this.libOpen) this.buildScene(true); });
     window.addEventListener('keydown', (e) => {
-      if (!this.isOpen()) return;
+      if (!this.isOpen() || this.libOpen) return;
       if (e.key === 'ArrowRight' || e.key === ' ') { e.preventDefault(); this.next(); }
       if (e.key === 'ArrowLeft') this.prev();
     });
@@ -172,41 +201,106 @@ export class ImmersiveMode {
     this.ensureDom();
     this.requestMotion();
     naturalVoice.unlock();
-    const saved = masteryEngine.getSetting('imPos', null);
     this.showPt = masteryEngine.getSetting('imPt', true);
     this.el.querySelector('#im-pt').textContent = this.showPt ? '🇧🇷 ON' : '🇧🇷 OFF';
-    this.sceneIdx = saved && saved.story === this.story.id ? clamp(saved.scene || 0, 0, this.story.scenes.length - 1) : 0;
+    this.el.querySelector('#im-snd').classList.toggle('off', !!ambientEngine.isMuted);
     this.el.style.display = 'block';
-    this.buildScene(false);
-    if (!this.raf) this.raf = requestAnimationFrame((t) => this.tick(t));
+    ambientEngine.duckLevel = 0.07;   // no imersivo o fundo continua audível por baixo da voz
+    this.showLibrary();
   }
 
   close() {
     if (!this.isOpen()) return;
-    this.stopMic();
-    this.voiceToken++;
-    naturalVoice.stop();
-    if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
+    this.halt();
+    ambientEngine.stopCurrent();
+    ambientEngine.duckLevel = null;
     this.el.style.display = 'none';
     showModeChooser();
   }
 
+  /** Para voz, microfone e animação (ao sair da história). */
+  halt() {
+    this.stopMic();
+    this.stopVoice();
+    if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
+  }
+
+  savedScenes() {
+    const p = masteryEngine.getSetting('imPos', null) || {};
+    return p.story ? { [p.story]: p.scene || 0 } : p;   // formato antigo: { story, scene }
+  }
+
+  // ---------- Biblioteca: escolher a história ----------
+  showLibrary() {
+    this.halt();
+    ambientEngine.stopCurrent();
+    this.libOpen = true;
+    const pos = this.savedScenes();
+    const lib = this.el.querySelector('#im-lib');
+    lib.innerHTML = `
+      <header class="im-lib-top">
+        <button class="im-chip" id="im-lib-exit">✕ Trocar modo</button>
+        <span>MODO IMERSIVO 3D</span>
+      </header>
+      <h2 class="im-lib-title">Escolha uma história</h2>
+      <div class="im-lib-list">${IM_STORIES.map((st, i) => {
+        const at = clamp(pos[st.id] || 0, 0, st.scenes.length - 1);
+        const cover = IM_SETS[st.cover || st.scenes[0].set].image;
+        return `<article class="im-lib-card${i === 0 ? ' feat' : ''}" data-story="${st.id}" tabindex="0">
+          <div class="im-lib-cover" style="background-image:url('${cover}')">${i === 0 ? '<em>NOVA</em>' : ''}</div>
+          <div class="im-lib-info">
+            <span class="im-lib-place">${esc(st.place || '')}</span>
+            <b>${esc(st.title)}</b><i>${esc(st.title_pt || '')}</i>
+            <small class="im-lib-kind">${esc(st.kind || '')} · ${st.scenes.length} capítulos · ~${st.minutes || 10} min</small>
+            <p>${esc(st.pitch_pt || '')}</p>
+            <div class="im-lib-actions">
+              <button class="im-cta" data-go="${at}">${at > 0 ? `▶ Continuar · cap. ${at + 1}` : '▶ Ler'}</button>
+              ${at > 0 ? '<button class="im-ghost" data-go="0">↺ Do início</button>' : ''}
+            </div>
+          </div>
+        </article>`;
+      }).join('')}</div>`;
+    lib.classList.add('on');
+    lib.querySelector('#im-lib-exit').onclick = () => this.close();
+    lib.querySelectorAll('[data-go]').forEach(btn => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        const st = IM_STORIES.find(x => x.id === btn.closest('[data-story]').dataset.story);
+        this.startStory(st, Number(btn.dataset.go));
+      };
+    });
+  }
+
+  startStory(story, sceneIdx = 0) {
+    this.story = story;
+    this.sceneIdx = clamp(sceneIdx, 0, story.scenes.length - 1);
+    this.libOpen = false;
+    this.el.querySelector('#im-lib').classList.remove('on');
+    naturalVoice.unlock();
+    ambientEngine.ensureContext();
+    this.buildScene(false);
+    if (!this.raf) this.raf = requestAnimationFrame((t) => this.tick(t));
+  }
+
   get scene() { return this.story.scenes[this.sceneIdx]; }
   get set() { return IM_SETS[this.scene.set]; }
+  get heads() { return { ...this.set.heads, ...(this.scene.heads || {}) }; }
   get beat() { return this.beatIdx >= 0 ? this.scene.beats[this.beatIdx] : null; }
 
   // ---------- Palco 3D ----------
   /** Monta os planos da cena. keep=true (girou a tela/redimensionou) mantém a fala atual. */
   buildScene(keep) {
-    const view = this.el.querySelector('#im-view');
-    const vw = view.clientWidth, vh = view.clientHeight;
-    const w = Math.max(vw, vh * R) * ZOOM, h = w / R;
-    this.F = { w, h, ox: (w - vw) / 2, oy: (h - vh) / 2, vw, vh };
+    if (!keep) { this.beatIdx = -1; this.phase = 'intro'; }
     const world = this.world;
-    world.style.width = `${w}px`;
-    world.style.height = `${h}px`;
-    world.style.margin = `${-h / 2}px 0 0 ${-w / 2}px`;
+    world.classList.add('snap');
+    this.layout(this.phase === 'beats' && this.beat ? (this.beat.cam || this.scene.cam || null) : null);
     world.textContent = '';
+    void world.offsetWidth;
+    world.classList.remove('snap');
+    this.propEl = null;
+    this.el.querySelector('#im-tint').className = `im-tint${this.scene.tone ? ` im-tone-${this.scene.tone}` : ''}`;
+    this.el.querySelector('#im-snow').classList.toggle('on', !!this.scene.snow && !this.reduced);
+    if (this.set.amb) ambientEngine.setEnvironment(`im:${this.scene.set}`, this.set.amb);
 
     const layers = PARALLAX_LAYERS[this.set.image];
     const list = Array.isArray(layers) ? layers : [{ kind: 'bg', src: this.set.image, z: 0.5 }];
@@ -225,7 +319,7 @@ export class ImmersiveMode {
     // Palavras do cenário (plano do meio) e balões (plano da frente)
     this.wordsPlane = this.addPlane('im-words', 70);
     this.fx = this.addPlane('im-fx', Z_FX);
-    if (this.set.orb && Array.isArray(this.set.heads.LUMI)) {
+    if (this.set.orb && Array.isArray(this.set.heads.LUMI) && this.scene.beats.some(b => b.w === 'LUMI')) {
       const [x, y] = this.set.heads.LUMI;
       const orb = document.createElement('div');
       orb.className = 'im-orb';
@@ -234,15 +328,35 @@ export class ImmersiveMode {
       this.addPlane('im-orb-plane', 60).appendChild(orb);
     }
 
-    if (!keep) { this.beatIdx = -1; this.phase = 'intro'; }
     this.renderHud();
     if (this.phase === 'intro') this.showIntroCard();
     else if (this.phase === 'beats') this.showBeat(false);
     else this.showWords();
-    masteryEngine.setSetting('imPos', { story: this.story.id, scene: this.sceneIdx });
+    masteryEngine.setSetting('imPos', { ...this.savedScenes(), [this.story.id]: this.sceneIdx });
     // pré-carrega a próxima ilustração
     const nextScene = this.story.scenes[this.sceneIdx + 1];
     if (nextScene) (PARALLAX_LAYERS[IM_SETS[nextScene.set].image] || []).forEach(l => { const im = new Image(); im.src = l.src; });
+  }
+
+  /**
+   * Enquadramento ("quadro" da HQ): cam = [x, y, zoom] em px da ilustração, ou null = cenário inteiro.
+   * O mundo cresce e desliza (transição CSS) até o ponto pedido ficar no centro da tela.
+   */
+  layout(cam) {
+    const view = this.el.querySelector('#im-view');
+    const vw = view.clientWidth, vh = view.clientHeight;
+    const s = cam ? clamp(cam[2] || 1, 1, 1.8) : 1;
+    const w = Math.max(vw, vh * R) * ZOOM * s, h = w / R;
+    const ox = cam ? clamp((cam[0] / IW) * w - vw / 2, 0, w - vw) : (w - vw) / 2;
+    const oy = cam ? clamp((cam[1] / IH) * h - vh / 2, 0, h - vh) : (h - vh) / 2;
+    this.F = { w, h, ox, oy, vw, vh };
+    this.camKey = JSON.stringify(cam);
+    const st = this.world.style;
+    st.width = `${w}px`;
+    st.height = `${h}px`;
+    st.margin = `${-oy}px 0 0 ${-ox}px`;
+    st.transformOrigin = `${ox + vw / 2}px ${oy + vh / 2}px`;
+    st.setProperty('--im-o', `${ox + vw / 2}px ${oy + vh / 2}px`);   // os planos escalam em torno do centro da tela
   }
 
   addPlane(cls, z) {
@@ -332,7 +446,7 @@ export class ImmersiveMode {
   renderHud() {
     const s = this.scene;
     this.el.querySelector('#im-story').textContent = this.story.title.toUpperCase();
-    this.el.querySelector('#im-scene').textContent = `Scène ${this.sceneIdx + 1}/${this.story.scenes.length} · ${s.title}`;
+    this.el.querySelector('#im-scene').textContent = `Chapitre ${this.sceneIdx + 1}/${this.story.scenes.length} · ${s.title}`;
     const total = s.beats.length + 1;
     const done = this.phase === 'words' ? total : this.beatIdx + 1;
     this.el.querySelector('#im-bar-fill').style.width = `${(100 * done) / total}%`;
@@ -357,12 +471,14 @@ export class ImmersiveMode {
   }
 
   showIntroCard() {
+    if (this.camKey !== 'null') this.layout(null);
+    this.clearProp();
     this.fx.textContent = '';
     this.wordsPlane.textContent = '';
     const s = this.scene;
     this.setCard(`
       <div class="im-intro">
-        <span class="im-intro-n">SCÈNE ${this.sceneIdx + 1}</span>
+        <span class="im-intro-n">${this.sceneIdx === 0 ? esc(this.story.title.toUpperCase()) + ' · ' : ''}CHAPITRE ${this.sceneIdx + 1}</span>
         <b>${esc(s.title)}</b><i>${esc(s.title_pt)}</i>
         <small>↔ Gire o celular ou arraste para olhar o cenário · toque para começar</small>
       </div>`);
@@ -370,6 +486,7 @@ export class ImmersiveMode {
 
   // ---------- Navegação ----------
   next() {
+    if (this.libOpen) return;
     this.stopMic();
     const s = this.scene;
     if (this.phase === 'intro') { this.phase = 'beats'; this.beatIdx = 0; this.setCard(''); return this.showBeat(true); }
@@ -378,11 +495,15 @@ export class ImmersiveMode {
       this.phase = 'words';
       return this.showWords();
     }
+    if (this.phase === 'end') return;
+    this.stopVoice();
     if (this.sceneIdx < this.story.scenes.length - 1) { this.sceneIdx++; this.buildScene(false); } else this.showEnd();
   }
 
   prev() {
     this.stopMic();
+    this.stopVoice();
+    if (this.phase === 'end') { this.phase = 'words'; return this.showWords(); }
     if (this.phase === 'words') { this.phase = 'beats'; this.setCard(''); this.wordsPlane.textContent = ''; return this.showBeat(false, true); }
     if (this.phase === 'beats' && this.beatIdx > 0) { this.beatIdx--; return this.showBeat(false, true); }
     if (this.phase === 'beats') { this.phase = 'intro'; this.beatIdx = -1; this.renderHud(); return this.showIntroCard(); }
@@ -393,11 +514,16 @@ export class ImmersiveMode {
   showBeat(speak, rebuild = false) {
     const b = this.beat;
     if (!b) return;
-    if (rebuild || !this.fx.children.length) {
-      // voltando: remonta o quadro só com a fala atual
-      this.fx.textContent = '';
-    }
+    // novo enquadramento = novo quadro: a câmera desliza e os balões antigos saem
+    const cam = b.cam || this.scene.cam || null;
+    const moved = JSON.stringify(cam) !== this.camKey;
+    if (moved) this.layout(cam);
+    if (rebuild || moved) this.fx.textContent = '';
+    this.clearProp();
+    if (b.prop) this.showProp(b);
+    this.playFx(b.fx);
     const rect = this.placeBalloon(b);
+    if (moved) this.fx.querySelectorAll(`[data-beat="${this.beatIdx}"]`).forEach(n => n.classList.add('late'));
     // tira balões antigos: o do mesmo personagem e os que ficariam por baixo do novo
     [...this.fx.querySelectorAll('.im-balloon, .im-tail')].forEach(old => {
       if (old.dataset.beat === String(this.beatIdx)) return;
@@ -409,6 +535,37 @@ export class ImmersiveMode {
     });
     this.renderHud();
     if (speak) this.speakCurrent();
+  }
+
+  clearProp() {
+    if (this.propEl) { this.propEl.remove(); this.propEl = null; }
+  }
+
+  /** Desenhos do motor presos ao cenário: torre de igreja em primeiro plano, olhos no céu. */
+  showProp(b) {
+    const F = this.F, el = document.createElement('div');
+    el.className = `im-prop im-prop-${b.prop}`;
+    el.innerHTML = PROPS[b.prop] || '';
+    if (b.prop === 'yeux') {
+      const head = this.heads[b.w] || [384, 200, 70];
+      const w = Math.min(F.vw * 0.5, 210);
+      el.style.cssText = `left:${this.px(head[0]) - w / 2}px;top:${this.py(head[1])}px;width:${w}px`;
+    } else {
+      const h = F.vh * 0.62;
+      el.style.cssText = `left:${F.ox + F.vw * 0.02}px;top:${F.oy + F.vh - h - 60}px;width:${h * 0.3}px;height:${h}px`;
+    }
+    this.fx.appendChild(el);
+    this.propEl = el;
+  }
+
+  playFx(fx) {
+    const view = this.el.querySelector('#im-view'), flash = this.el.querySelector('#im-flash');
+    view.classList.remove('im-shake');
+    flash.className = 'im-flash';
+    if (!fx || this.reduced) return;
+    void view.offsetWidth;
+    if (fx === 'shake') view.classList.add('im-shake');
+    else flash.classList.add(`im-flash-${fx}`);
   }
 
   /** Cria o balão da fala e o posiciona junto de quem fala, sem cobrir o rosto nem sair da tela. */
@@ -426,11 +583,11 @@ export class ImmersiveMode {
     el.onclick = (e) => { e.stopPropagation(); this.speakCurrent(); };
     this.fx.appendChild(el);
     let w = el.offsetWidth, h = el.offsetHeight;
-    if (b.t === 'shout' || b.t === 'think') {
-      el.insertAdjacentHTML('afterbegin', b.t === 'shout' ? burstSvg(w, h, '#ffee32') : cloudSvg(w, h));
+    if (b.t === 'shout' || b.t === 'think' || b.t === 'devil') {
+      el.insertAdjacentHTML('afterbegin', b.t === 'think' ? cloudSvg(w, h) : b.t === 'devil' ? burstSvg(w, h, '#160303', '#ff3b2f') : burstSvg(w, h, '#ffee32'));
     }
 
-    const head = b.w ? this.set.heads[b.w] : null;
+    const head = b.w ? this.heads[b.w] : null;
     let x, y, tail = null;
     if (b.t === 'caption') {
       x = safe.l; y = safe.t;
@@ -446,7 +603,7 @@ export class ImmersiveMode {
     } else {
       const T = { x: this.px(head[0]), y: this.py(head[1]) };
       const hh = this.py(head[2] || 170);              // altura do rosto na tela
-      const gap = b.t === 'think' ? 34 : 26;
+      const gap = b.t === 'think' ? 34 : b.t === 'devil' ? 60 : 26;
       const cx = F.ox + F.vw / 2;
       if (T.y - gap - h >= safe.t) {
         // acima da cabeça, puxado um pouco para o centro da tela
@@ -483,13 +640,43 @@ export class ImmersiveMode {
     return el._rect;
   }
 
+  stopVoice() {
+    this.voiceToken++;
+    if (this.audio) { try { this.audio.onended = this.audio.onerror = null; this.audio.pause(); } catch (_) {} }
+    naturalVoice.stop();
+    ambientEngine.unduck();
+  }
+
+  /**
+   * Fala com a voz própria do personagem (MP3 gerado por tools/make_im_voices.py);
+   * se a fala não tiver MP3, cai na voz do navegador.
+   */
+  say(who, text, rate = 1, onEnd = null) {
+    this.stopVoice();
+    const token = this.voiceToken;
+    const done = () => { if (token === this.voiceToken) { ambientEngine.unduck(); if (onEnd) onEnd(); } };
+    const fallback = () => {
+      if (token !== this.voiceToken) return;
+      naturalVoice.speak(text.replace(/[«»…]/g, ' '), (IM_CAST[who] && IM_CAST[who].voice) || 'NARRATEUR', rate, done);
+    };
+    const name = voiceFile(who, text);
+    if (!IM_AUDIO.has(name)) return fallback();
+    if (!this.audio) { this.audio = new Audio(); this.audio.preload = 'auto'; this.audio.playsInline = true; }
+    const a = this.audio;
+    ambientEngine.duck();
+    a.onended = done;
+    a.onerror = fallback;
+    a.src = `../assets/audio/im/${name}.mp3`;
+    a.playbackRate = rate;
+    const p = a.play();
+    if (p && p.catch) p.catch(() => { if (token === this.voiceToken) ambientEngine.unduck(); });
+  }
+
   speakCurrent() {
     const b = this.beat;
     if (!b || this.phase !== 'beats') return;
-    const token = ++this.voiceToken;
-    if (b.t === 'sfx') { naturalVoice.chime(true); return; }
-    const voice = b.w ? IM_CAST[b.w].voice : 'NARRATEUR';
-    naturalVoice.speak(b.fr.replace(/[«»…]/g, ' '), voice, b.t === 'whisper' ? 0.9 : 1.0, () => { if (token !== this.voiceToken) return; });
+    if (b.t === 'sfx') { this.stopVoice(); naturalVoice.chime(true); return; }
+    this.say(b.w || 'NARR', b.fr, b.t === 'whisper' ? 0.92 : 1);
   }
 
   // ---------- Microfone: repetir a fala ----------
@@ -497,7 +684,7 @@ export class ImmersiveMode {
     const b = this.beat;
     if (!b || this.phase !== 'beats') return;
     if (this.recording) return this.finishMic();
-    naturalVoice.stop();
+    this.stopVoice();
     const ok = await speechEngine.startRecording({ targetText: b.fr, onAutoStop: () => this.finishMic() });
     if (!ok) { this.toast('Microfone indisponível', false); return; }
     this.recording = true;
@@ -536,13 +723,18 @@ export class ImmersiveMode {
     setTimeout(() => t.remove(), 2200);
   }
 
-  // ---------- Fim da cena: palavras no cenário ----------
+  // ---------- Fim do capítulo: palavras presas ao cenário ----------
   showWords() {
+    // palavras do capítulo: mantém o quadro do capítulo; palavras do ambiente: cenário inteiro
+    const wcam = this.scene.words ? (this.scene.cam || null) : null;
+    if (this.camKey !== JSON.stringify(wcam)) this.layout(wcam);
+    this.clearProp();
     this.fx.textContent = '';
     this.renderHud();
     const env = environmentFor(this.set.image);
+    const words = this.scene.words || (env ? env.spots : []);
     this.wordsPlane.textContent = '';
-    (env ? env.spots : []).forEach((s, i) => {
+    words.forEach((s, i) => {
       const tag = document.createElement('button');
       tag.className = 'im-word';
       tag.style.left = `${clamp(this.px(s.x), this.F.ox + 50, this.F.ox + this.F.vw - 50)}px`;
@@ -553,9 +745,8 @@ export class ImmersiveMode {
         e.stopPropagation();
         this.wordsPlane.querySelectorAll('.on').forEach(o => o.classList.remove('on'));
         tag.classList.add('on');
-        this.voiceToken++;
-        naturalVoice.speak(s.fr, 'PEDRO', 1.0, null);
-        this.renderSub(`${s.fr} = ${s.pt} · « ${s.ex} »`);
+        this.say('MOT', s.fr, 1, s.ex ? () => setTimeout(() => { if (tag.classList.contains('on')) this.say('MOT', s.ex); }, 250) : null);
+        this.renderSub(`${s.fr} = ${s.pt}${s.ex ? ` · « ${s.ex} »` : ''}`);
       };
       this.wordsPlane.appendChild(tag);
     });
@@ -563,20 +754,36 @@ export class ImmersiveMode {
     const last = this.sceneIdx === this.story.scenes.length - 1;
     this.setCard(`
       <div class="im-mot">
-        <span class="im-intro-n">MOT TROUVÉ</span>
+        <span class="im-intro-n">MOT DU CHAPITRE</span>
         <button class="im-mot-word" id="im-mot-say">🔊 ${esc(m.fr)}</button>
         <i>${esc(m.pt)}</i>
         <small>Toque nas palavras do cenário para ouvir · gire para ver todas</small>
-        <button class="im-cta" id="im-next-scene">${last ? 'Fin · recommencer ↻' : 'Scène suivante ▶'}</button>
+        <button class="im-cta" id="im-next-scene">${last ? 'Fin ▶' : 'Chapitre suivant ▶'}</button>
       </div>`);
-    this.el.querySelector('#im-mot-say').onclick = (e) => { e.stopPropagation(); naturalVoice.speak(m.fr, 'PEDRO', 1.0, null); };
+    this.el.querySelector('#im-mot-say').onclick = (e) => { e.stopPropagation(); this.say('MOT', m.fr); };
     this.el.querySelector('#im-next-scene').onclick = (e) => { e.stopPropagation(); this.next(); };
     this.renderSub('');
   }
 
+  // ---------- Fim da história ----------
   showEnd() {
-    this.sceneIdx = 0;
-    this.buildScene(false);
+    this.wordsPlane.textContent = '';
+    this.phase = 'end';
+    const st = this.story;
+    masteryEngine.setSetting('imPos', { ...this.savedScenes(), [st.id]: 0 });
+    this.setCard(`
+      <div class="im-mot im-end">
+        <span class="im-intro-n">FIN</span>
+        <b class="im-end-title">${esc(st.title)}</b>
+        ${st.end_fr ? `<p class="im-end-fr">${esc(st.end_fr)}</p><p class="im-end-pt">${esc(st.end_pt || '')}</p>` : ''}
+        <div class="im-lib-actions">
+          <button class="im-cta" id="im-end-lib">☰ Outras histórias</button>
+          <button class="im-ghost" id="im-end-again">↺ Reler</button>
+        </div>
+      </div>`);
+    if (st.end_fr) this.say('NARR', st.end_fr);
+    this.el.querySelector('#im-end-lib').onclick = (e) => { e.stopPropagation(); this.showLibrary(); };
+    this.el.querySelector('#im-end-again').onclick = (e) => { e.stopPropagation(); this.startStory(st, 0); };
   }
 }
 

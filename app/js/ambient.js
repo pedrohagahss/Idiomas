@@ -101,16 +101,18 @@ export class AmbientSoundEngine {
     }
   }
 
-  setEnvironment(envType) {
+  /** customLayers (opcional) = [[arquivo, volume], …] para cenários que trazem o próprio som (modo imersivo). */
+  setEnvironment(envType, customLayers = null) {
     if (this.currentEnv === envType) return;
     this.currentEnv = envType;
+    this.customLayers = customLayers;
 
     // Fade-out e pausa das faixas anteriores
     this.stopCurrent();
 
     if (this.isMuted) return;
 
-    const layers = this.getLayersForEnvironment(envType);
+    const layers = customLayers ? customLayers.map(([file, volume]) => ({ file, volume })) : this.getLayersForEnvironment(envType);
     this.activeTracks = layers.map(({ file, volume }) => {
       const audio = this.getAudioElement(file);
       const targetVol = this.isDucked ? 0 : volume;
@@ -135,7 +137,11 @@ export class AmbientSoundEngine {
     const volStep = (endVol - startVol) / steps;
     let currentVol = startVol;
 
-    const interval = setInterval(() => {
+    // um fade por faixa: o novo cancela o anterior (senão dois fades brigam pelo volume)
+    if (audio._fadeTimer) clearInterval(audio._fadeTimer);
+    if (!volStep) { audio.volume = Math.max(0, Math.min(1, endVol)); return; }
+
+    const interval = audio._fadeTimer = setInterval(() => {
       currentVol += volStep;
       if ((volStep > 0 && currentVol >= endVol) || (volStep < 0 && currentVol <= endVol)) {
         audio.volume = Math.max(0, Math.min(1, endVol));
@@ -208,9 +214,9 @@ export class AmbientSoundEngine {
     if (this.isRecordingPaused) return;
 
     // Reduz faixas ambientes a volume quase zero (0.015)
-    this.activeTracks.forEach(({ audio }) => {
+    this.activeTracks.forEach(({ audio, baseVolume }) => {
       try {
-        this.fadeVolume(audio, audio.volume, 0.015, 150);
+        this.fadeVolume(audio, audio.volume, Math.min(baseVolume, this.duckLevel != null ? this.duckLevel : 0.015), 150);
       } catch (_) {}
     });
 
@@ -248,6 +254,7 @@ export class AmbientSoundEngine {
   stopCurrent() {
     this.activeTracks.forEach(({ audio }) => {
       try {
+        if (audio._fadeTimer) clearInterval(audio._fadeTimer);
         audio.pause();
         audio.currentTime = 0;
       } catch (_) {}
@@ -278,7 +285,7 @@ export class AmbientSoundEngine {
       if (this.currentEnv) {
         const env = this.currentEnv;
         this.currentEnv = null;
-        this.setEnvironment(env);
+        this.setEnvironment(env, this.customLayers || null);
       }
       return true;
     }
