@@ -4156,3 +4156,95 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3p
 .env-drag-hint { position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 4; background: rgba(0, 0, 0, 0.72); color: #fff; font-weight: 800; font-size: 0.72rem; padding: 5px 12px; border-radius: 999px; pointer-events: none; white-space: nowrap; transition: opacity 0.4s; }
 .env-drag-hint.gone { opacity: 0; }
 
+/* ============ v18: escolha de modo + MODO IMERSIVO 3D (experimental) ============ */
+.mode-chooser { position: fixed; inset: 0; z-index: 9500; display: flex; align-items: center; justify-content: center; padding: 18px; background: radial-gradient(circle at 50% 0%, #26315a 0%, #0a0d18 72%); color: #fff; }
+.mode-box { width: min(480px, 100%); display: flex; flex-direction: column; gap: 14px; }
+.mode-kicker { font-weight: 900; font-size: 0.72rem; letter-spacing: 0.14em; color: #ffee32; }
+.mode-title { font-family: var(--font-comic-head); font-size: 2.1rem; letter-spacing: 0.03em; line-height: 1.05; margin: 0 0 6px; }
+.mode-card { display: flex; gap: 14px; align-items: center; text-align: left; padding: 16px; border-radius: 18px; border: 3px solid #000; background: #fffdf5; color: #0f172a; box-shadow: 6px 6px 0 #000; cursor: pointer; font: inherit; }
+.mode-card:active { transform: translate(3px, 3px); box-shadow: 3px 3px 0 #000; }
+.mode-card.mode-new { background: linear-gradient(135deg, #0b1e3a, #3b1466); color: #fff; border-color: #4fe3ff; box-shadow: 6px 6px 0 #4fe3ff; }
+.mode-emoji { font-size: 2.3rem; flex: none; }
+.mode-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.mode-text b { font-size: 1.12rem; font-weight: 900; }
+.mode-text b em { font-style: normal; font-size: 0.62rem; letter-spacing: 0.08em; text-transform: uppercase; background: #ffee32; color: #000; border-radius: 999px; padding: 2px 8px; margin-left: 6px; vertical-align: middle; white-space: nowrap; }
+.mode-text small { font-size: 0.82rem; line-height: 1.35; opacity: 0.85; }
+.mode-foot { margin: 4px 0 0; font-size: 0.78rem; color: #9fb0c7; text-align: center; }
+.mode-switch { position: fixed; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 50; border: 3px solid #000; border-radius: 999px; background: #4fe3ff; color: #000; font-weight: 900; font-size: 0.82rem; padding: 9px 14px; box-shadow: 3px 3px 0 #000; cursor: pointer; }
+
+.im-root { position: fixed; inset: 0; z-index: 9400; background: #000; color: #fff; overflow: hidden; user-select: none; -webkit-user-select: none; }
+.im-view { position: absolute; inset: 0; perspective: 900px; overflow: hidden; touch-action: none; cursor: grab; }
+.im-world { position: absolute; left: 50%; top: 50%; transform-style: preserve-3d; will-change: transform; }
+.im-plane { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+.im-plane > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; -webkit-user-drag: none; }
+.im-plane > img.im-ml { left: calc(-100% + 1px); transform: scaleX(-1); }
+.im-plane > img.im-mr { left: calc(100% - 1px); transform: scaleX(-1); }
+.im-plane.im-holo { filter: drop-shadow(0 0 7px rgba(80, 235, 255, 0.55)); animation: holo-pulse 3.6s ease-in-out infinite; }
+.im-vignette { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0.5) 0, rgba(0,0,0,0) 14%, rgba(0,0,0,0) 62%, rgba(0,0,0,0.78) 100%); }
+
+/* Balões de HQ (ficam num plano 3D à frente do cenário) */
+.im-fx > *, .im-words > *, .im-orb-plane > * { pointer-events: auto; }
+.im-balloon { position: absolute; box-sizing: border-box; padding: 12px 18px 13px; background: #fff; color: #111; border: 3px solid #000; border-radius: 50% / 46%; text-align: center; cursor: pointer; animation: im-pop 0.26s cubic-bezier(0.2, 1.5, 0.4, 1) both; z-index: 2; }
+.im-balloon .im-text { position: relative; display: block; font-family: var(--font-comic-pt); font-weight: 700; font-size: 1.12rem; line-height: 1.22; z-index: 1; }
+.im-who { position: relative; display: block; font-family: var(--font-comic-body); font-weight: 900; font-size: 0.56rem; letter-spacing: 0.12em; text-transform: uppercase; color: #64748b; margin-bottom: 1px; z-index: 1; }
+.im-shape { position: absolute; left: 0; top: 0; overflow: visible; z-index: 0; }
+.im-b-shout { background: transparent; border-color: transparent; border-radius: 0; padding: 26px 34px; animation-name: im-boom; }
+.im-b-shout .im-text { font-family: var(--font-comic-head); font-weight: 400; font-size: 1.55rem; letter-spacing: 0.04em; line-height: 1.05; color: #d90429; text-shadow: 1.5px 1.5px 0 #000; }
+.im-b-shout .im-who { color: #7c2d12; }
+.im-b-think { background: transparent; border-color: transparent; border-radius: 0; padding: 22px 30px; }
+.im-b-think .im-text { font-style: italic; color: #334155; }
+.im-b-whisper { border-style: dashed; border-color: #475569; background: rgba(255, 255, 255, 0.93); }
+.im-b-whisper .im-text { font-size: 0.95rem; color: #475569; }
+.im-b-robot { background: #06222b; color: #b9f6ff; border-color: #4fe3ff; border-radius: 14px 14px 14px 3px; box-shadow: 0 0 14px rgba(79, 227, 255, 0.55); }
+.im-b-robot .im-text { font-family: var(--font-mono); font-size: 0.92rem; line-height: 1.3; }
+.im-b-robot .im-who { color: #4fe3ff; }
+.im-b-caption { background: #ffee32; border-radius: 3px; text-align: left; padding: 7px 12px; box-shadow: 4px 4px 0 #000; transform: rotate(-1.2deg); }
+.im-b-caption .im-text { font-family: var(--font-comic-body); font-weight: 900; font-size: 0.86rem; text-transform: uppercase; letter-spacing: 0.03em; }
+.im-b-sfx { background: transparent; border: 0; padding: 0; animation-name: im-boom; }
+.im-b-sfx .im-text { font-family: var(--font-comic-head); font-weight: 400; font-size: 2.6rem; letter-spacing: 0.05em; color: #ffee32; -webkit-text-stroke: 2px #000; text-shadow: 4px 4px 0 #ff0055; transform: rotate(-7deg); white-space: nowrap; }
+.im-tail { position: absolute; overflow: visible; pointer-events: none !important; z-index: 3; animation: im-fade 0.2s 0.1s both; }
+.im-balloon.old, .im-tail.old { opacity: 0.5; }
+@keyframes im-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
+@keyframes im-boom { 0% { opacity: 0; transform: scale(0.3) rotate(-8deg); } 70% { opacity: 1; transform: scale(1.12) rotate(2deg); } 100% { transform: scale(1) rotate(0); } }
+@keyframes im-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Lumi (IA) como esfera holográfica */
+.im-orb { position: absolute; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0, #8ff3ff 22%, #19b8d8 55%, rgba(25, 184, 216, 0) 72%); box-shadow: 0 0 22px 6px rgba(79, 227, 255, 0.65); animation: im-orb 2.8s ease-in-out infinite; }
+@keyframes im-orb { 50% { transform: translateY(-9px) scale(1.07); } }
+
+/* Palavras flutuando no cenário */
+.im-word { position: absolute; transform: translate(-50%, -50%); border: 2px solid #4fe3ff; background: rgba(4, 20, 30, 0.82); color: #dffbff; font-family: var(--font-comic-body); font-weight: 900; font-size: 0.82rem; padding: 5px 11px; border-radius: 999px; box-shadow: 0 0 12px rgba(79, 227, 255, 0.6); cursor: pointer; white-space: nowrap; animation: im-word 0.4s both; }
+.im-word.on { background: #ffee32; color: #000; border-color: #000; box-shadow: 3px 3px 0 #000; }
+@keyframes im-word { from { opacity: 0; transform: translate(-50%, -20%) scale(0.7); } }
+
+/* HUD */
+.im-top { position: absolute; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 10px 6px; z-index: 5; pointer-events: none; }
+.im-top > * { pointer-events: auto; }
+.im-head { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; text-shadow: 0 1px 3px #000; }
+.im-head b { font-family: var(--font-comic-head); font-weight: 400; letter-spacing: 0.06em; font-size: 1rem; color: #ffee32; }
+.im-head span { font-size: 0.7rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.im-chip { flex: none; min-height: 36px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.55); color: #fff; font-weight: 800; font-size: 0.74rem; padding: 6px 11px; cursor: pointer; }
+.im-bar { position: absolute; left: 10px; right: 10px; top: calc(max(10px, env(safe-area-inset-top)) + 44px); height: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.22); z-index: 5; overflow: hidden; pointer-events: none; }
+.im-bar i { display: block; height: 100%; width: 0; background: #ffee32; transition: width 0.3s; }
+.im-bottom { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding: 0 12px max(12px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; align-items: center; pointer-events: none; }
+.im-sub { max-width: 520px; text-align: center; font-family: var(--font-comic-pt); font-weight: 700; font-size: 0.98rem; line-height: 1.25; color: #fff; text-shadow: 0 1px 4px #000, 0 0 10px #000; background: rgba(0, 0, 0, 0.45); border-radius: 12px; padding: 5px 12px; opacity: 0; transition: opacity 0.2s; }
+.im-sub.on { opacity: 1; }
+.im-controls { display: flex; align-items: center; gap: 14px; pointer-events: auto; }
+.im-btn { width: 50px; height: 50px; border-radius: 50%; border: 3px solid #000; background: #fffdf5; color: #0f172a; font-size: 1.25rem; font-weight: 900; cursor: pointer; box-shadow: 3px 3px 0 #000; }
+.im-btn:disabled { opacity: 0.35; box-shadow: none; }
+.im-btn.im-next { width: 64px; height: 64px; background: #ff0055; color: #fff; font-size: 1.5rem; }
+.im-btn.im-mic.rec { background: #ef4444; animation: env-pulse 0.9s ease-in-out infinite; }
+.im-card { position: absolute; left: 12px; right: 12px; bottom: calc(max(12px, env(safe-area-inset-bottom)) + 84px); z-index: 6; display: none; justify-content: center; pointer-events: none; }
+.im-card.on { display: flex; }
+.im-intro, .im-mot { max-width: 420px; background: rgba(4, 8, 20, 0.86); border: 2px solid #ffee32; border-radius: 16px; padding: 12px 16px; display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center; animation: im-pop 0.3s both; }
+.im-intro-n { font-weight: 900; font-size: 0.64rem; letter-spacing: 0.16em; color: #ffee32; }
+.im-intro b { font-family: var(--font-comic-head); font-weight: 400; font-size: 1.9rem; letter-spacing: 0.04em; line-height: 1; }
+.im-intro i, .im-mot i { font-size: 0.86rem; color: #cbd5e1; }
+.im-intro small, .im-mot small { font-size: 0.72rem; color: #9fb0c7; margin-top: 4px; }
+.im-mot-word { pointer-events: auto; font-family: var(--font-comic-head); font-size: 1.8rem; letter-spacing: 0.04em; background: transparent; border: 0; color: #4fe3ff; cursor: pointer; text-shadow: 0 0 14px rgba(79, 227, 255, 0.8); }
+.im-cta { pointer-events: auto; margin-top: 8px; min-height: 44px; padding: 8px 18px; border-radius: 999px; border: 3px solid #000; background: #ff0055; color: #fff; font-weight: 900; font-size: 0.92rem; box-shadow: 3px 3px 0 #000; cursor: pointer; }
+.im-toast { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%) rotate(-4deg); z-index: 8; font-family: var(--font-comic-head); font-size: 2.1rem; letter-spacing: 0.05em; padding: 10px 22px; border: 4px solid #000; border-radius: 14px; box-shadow: 6px 6px 0 #000; animation: im-boom 0.35s both; pointer-events: none; white-space: nowrap; }
+.im-toast.good { background: #ffee32; color: #d90429; }
+.im-toast.bad { background: #fff; color: #334155; font-size: 1.1rem; font-family: var(--font-comic-body); font-weight: 900; white-space: normal; text-align: center; max-width: 80%; transform: translate(-50%, -50%); }
+@media (prefers-reduced-motion: reduce) { .im-orb, .im-balloon, .im-word { animation: none; } }
+

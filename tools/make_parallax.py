@@ -93,18 +93,45 @@ def person_mask(img, model_name, spec):
 
 
 def inpaint(bgr, hole, big=False):
-    """Reconstrói a área `hole`. Buracos grandes: em baixa resolução (rápido e suave)."""
+    """Reconstrói a área `hole` (o que fica escondido atrás dos planos da frente).
+
+    Perto da borda do buraco — a única parte que aparece quando a câmera gira — a textura
+    vizinha é ESPELHADA para dentro (cada ponto copia o ponto simétrico em relação à borda
+    mais próxima): linhas do cenário continuam retas, nada fica borrado e nunca se copia o
+    personagem. Mais para dentro, onde o espelho não alcança, entra um preenchimento suave.
+    """
     if not hole.any():
         return bgr
-    if not big:
-        return cv2.inpaint(bgr, hole, 5, cv2.INPAINT_TELEA)
+    h, w = hole.shape
+    # preenchimento suave de base (baixa resolução)
     s = 0.25
     sb = cv2.resize(bgr, None, fx=s, fy=s, interpolation=cv2.INTER_AREA)
     sh = cv2.resize(hole, (sb.shape[1], sb.shape[0]), interpolation=cv2.INTER_NEAREST)
-    filled = cv2.inpaint(sb, sh, 7, cv2.INPAINT_TELEA)
-    filled = cv2.GaussianBlur(cv2.resize(filled, (bgr.shape[1], bgr.shape[0]), interpolation=cv2.INTER_CUBIC), (0, 0), 3)
-    soft = cv2.GaussianBlur(hole, (0, 0), 4).astype(np.float32)[..., None] / 255.0
-    return (bgr * (1 - soft) + filled * soft).astype(np.uint8)
+    base = cv2.inpaint(sb, sh, 7, cv2.INPAINT_TELEA)
+    base = cv2.GaussianBlur(cv2.resize(base, (w, h), interpolation=cv2.INTER_CUBIC), (0, 0), 3)
+
+    # ponto válido mais próximo de cada pixel do buraco
+    dist, labels = cv2.distanceTransformWithLabels((hole > 0).astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+    ys, xs = np.nonzero(hole == 0)
+    lut_x = np.zeros(labels.max() + 1, np.float32)
+    lut_y = np.zeros(labels.max() + 1, np.float32)
+    lut_x[labels[ys, xs]] = xs
+    lut_y[labels[ys, xs]] = ys
+    qx, qy = lut_x[labels], lut_y[labels]
+    gx, gy = np.meshgrid(np.arange(w, dtype=np.float32), np.arange(h, dtype=np.float32))
+    mx, my = 2 * qx - gx, 2 * qy - gy                      # ponto simétrico
+    inside = (mx >= 0) & (mx < w) & (my >= 0) & (my < h)
+    mxi, myi = np.clip(mx, 0, w - 1).astype(np.int32), np.clip(my, 0, h - 1).astype(np.int32)
+    ok = inside & (hole[myi, mxi] == 0) & (hole > 0)
+    mirrored = cv2.remap(bgr, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+    # peso: espelho perto da borda, some aos poucos até REACH px; costuras suavizadas
+    REACH = 150.0
+    wgt = np.where(ok, np.clip(1.25 - dist / REACH, 0, 1), 0).astype(np.float32)
+    wgt = cv2.GaussianBlur(wgt, (0, 0), 2.5)[..., None]
+    fill = mirrored.astype(np.float32) * wgt + base.astype(np.float32) * (1 - wgt)
+    fill = cv2.GaussianBlur(fill, (0, 0), 0.8)
+    soft = cv2.GaussianBlur(hole, (0, 0), 1.5).astype(np.float32)[..., None] / 255.0
+    return (bgr * (1 - soft) + fill * soft).astype(np.uint8)
 
 
 def split_bands(d, free, k):
@@ -154,7 +181,7 @@ def process(path, args):
             erase |= cv2.dilate(lm, np.ones((13, 13), np.uint8))
             extras.append({'file': f, 'z': layer.get('z', float(np.median(d[lm > 0]))), 'kind': 'holo',
                            'front': bool(layer.get('front'))})
-        rgb = cv2.cvtColor(cv2.inpaint(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), erase, 5, cv2.INPAINT_TELEA), cv2.COLOR_BGR2RGB)
+        rgb = cv2.cvtColor(inpaint(cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR), erase), cv2.COLOR_BGR2RGB)
     bgr = cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)
 
     # Planos: cenário fatiado pela profundidade + personagem
@@ -178,18 +205,20 @@ def process(path, args):
         for q in planes[i + 1:]:
             nearer |= q['mask'].astype(np.uint8) * 255
         if i == 0:
-            hole = cv2.dilate(nearer, np.ones((9, 9), np.uint8))
-            color = inpaint(bgr, hole, big=True)
+            hole = cv2.dilate(nearer, np.ones((11, 11), np.uint8))
+            color = inpaint(bgr, hole)
             f = f'{name}_L0.jpg'
             cv2.imwrite(os.path.join(OUT, f), color, [cv2.IMWRITE_JPEG_QUALITY, 84])
         else:
             fill = cv2.bitwise_and(cv2.dilate(own, ker), nearer)        # sobra sob os planos da frente
             # o buraco é TODA a área dos planos da frente, para as cores deles não vazarem na sobra
-            hole = cv2.bitwise_and(cv2.dilate(nearer, np.ones((7, 7), np.uint8)), cv2.bitwise_not(own))
-            color = inpaint(bgr, hole, big=(hole > 0).mean() > 0.06)
+            # … e inclui uma faixa de 5 px junto à borda, onde sobra o contorno do objeto da frente
+            hole = cv2.dilate(nearer, np.ones((11, 11), np.uint8))
+            color = inpaint(bgr, hole)
             alpha = cv2.bitwise_or(own, fill)
             if p['kind'] == 'fg':
-                alpha = np.maximum(cv2.GaussianBlur(p['soft'], (0, 0), 1.2), fill)
+                # recorte 1 px para dentro: tira a franja clara do fundo em volta do personagem
+                alpha = np.maximum(cv2.GaussianBlur(cv2.erode(p['soft'], np.ones((3, 3), np.uint8)), (0, 0), 1.0), fill)
             else:
                 alpha = cv2.GaussianBlur(alpha, (0, 0), 1.3)
             f = f'{name}_L{i}.webp'

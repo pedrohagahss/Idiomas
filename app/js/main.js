@@ -13,6 +13,7 @@ import { masteryEngine } from './progress.js';
 import { reviewSession } from './review.js';
 import { parallaxEngine } from './parallax.js';
 import { environmentScene } from './environment.js';
+import { showModeChooser } from './immersive.js';
 
 class MassiveComicApp {
   constructor() {
@@ -1960,4 +1961,15 @@ class MassiveComicApp {
 document.addEventListener('DOMContentLoaded', () => {
   const app = new MassiveComicApp();
   app.init();
+  // Abertura: escolher entre o modo clássico (este app) e o modo imersivo 3D (experimental)
+  showModeChooser();
+  const hub = document.getElementById('comic-cover-hub');
+  if (hub) {
+    const sw = document.createElement('button');
+    sw.id = 'btn-switch-mode';
+    sw.className = 'mode-switch';
+    sw.textContent = '🌀 Trocar modo';
+    sw.onclick = () => showModeChooser();
+    hub.appendChild(sw);
+  }
 });
