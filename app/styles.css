@@ -4177,9 +4177,9 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3p
 .im-world { position: absolute; left: 0; top: 0; transform-style: preserve-3d; will-change: transform; transition: width 0.9s cubic-bezier(.3,.7,.2,1), height 0.9s cubic-bezier(.3,.7,.2,1), margin 0.9s cubic-bezier(.3,.7,.2,1); }
 .im-world.snap { transition: none; }
 .im-plane { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; transform-origin: var(--im-o, 50% 50%); }
-.im-plane > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; -webkit-user-drag: none; }
-.im-plane > img.im-ml { left: calc(-100% + 1px); transform: scaleX(-1); }
-.im-plane > img.im-mr { left: calc(100% - 1px); transform: scaleX(-1); }
+.im-plane > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; -webkit-user-drag: none; transition: filter 0.7s ease; }
+.im-plane > img.im-ml { left: calc(-100% + 12px); transform: scaleX(-1); }
+.im-plane > img.im-mr { left: calc(100% - 12px); transform: scaleX(-1); }
 .im-plane.im-holo { filter: drop-shadow(0 0 7px rgba(80, 235, 255, 0.55)); animation: holo-pulse 3.6s ease-in-out infinite; }
 .im-vignette { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0.5) 0, rgba(0,0,0,0) 14%, rgba(0,0,0,0) 62%, rgba(0,0,0,0.78) 100%); }
 

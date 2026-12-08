@@ -308,6 +308,7 @@ export class ImmersiveMode {
       const z = Array.isArray(layers) ? Z_FAR + Z_SPAN * l.z : 0;
       const plane = document.createElement('div');
       plane.className = `im-plane im-${l.kind}`;
+      plane.dataset.z = String(Array.isArray(layers) ? l.z : 0.5);
       plane.style.transform = `translateZ(${z.toFixed(0)}px) scale(${kFor(z).toFixed(4)})`;
       // O plano do fundo ganha cópias espelhadas dos lados: o mundo continua quando a câmera gira
       const sides = i === 0 ? `<img class="im-mirror im-ml" src="${l.src}" alt="" draggable="false"><img class="im-mirror im-mr" src="${l.src}" alt="" draggable="false">` : '';
@@ -357,6 +358,44 @@ export class ImmersiveMode {
     st.margin = `${-oy}px 0 0 ${-ox}px`;
     st.transformOrigin = `${ox + vw / 2}px ${oy + vh / 2}px`;
     st.setProperty('--im-o', `${ox + vw / 2}px ${oy + vh / 2}px`);   // os planos escalam em torno do centro da tela
+  }
+
+  /**
+   * Foco e desfoque (profundidade de campo): os planos longe do plano em foco ficam levemente
+   * desfocados. focusZ = profundidade (0…1) em foco; null = tudo nítido (contemplar o cenário).
+   */
+  setFocus(focusZ) {
+    if (this.reduced) return;
+    this.world.querySelectorAll('.im-plane[data-z]').forEach(pl => {
+      const dz = focusZ == null ? 0 : Math.abs(Number(pl.dataset.z) - focusZ);
+      const px = dz < 0.12 ? 0 : Math.min(3.2, 0.6 + dz * 3.4);
+      pl.querySelectorAll('img').forEach(im => { im.style.filter = px ? `blur(${px.toFixed(1)}px)` : ''; });
+    });
+  }
+
+  /** Quem fala fica em foco: personagem → plano do personagem; voz no céu/legenda → cenário inteiro. */
+  focusFor(b) {
+    if (!b || !b.w || b.t === 'caption' || b.t === 'sfx') return null;
+    if (b.focus != null) return b.focus;
+    const head = this.heads[b.w];
+    const fg = this.world.querySelector('.im-plane.im-fg');
+    if (!fg) return null;
+    if (!Array.isArray(head)) return null;
+    // a cabeça está sobre o recorte do personagem? (senão a "voz" vem do cenário: céu, janela…)
+    return this.overCharacter(head) ? Number(fg.dataset.z) : null;
+  }
+
+  overCharacter(head) {
+    const img = this.world.querySelector('.im-plane.im-fg img:not(.im-mirror)');
+    if (!img || !img.naturalWidth) return true;
+    try {
+      const c = this._probe || (this._probe = document.createElement('canvas'));
+      c.width = c.height = 1;
+      const g = c.getContext('2d', { willReadFrequently: true });
+      g.clearRect(0, 0, 1, 1);
+      g.drawImage(img, (head[0] / IW) * img.naturalWidth, ((head[1] + (head[2] || 100) * 0.5) / IH) * img.naturalHeight, 1, 1, 0, 0, 1, 1);
+      return g.getImageData(0, 0, 1, 1).data[3] > 100;
+    } catch (_) { return true; }
   }
 
   addPlane(cls, z) {
@@ -472,6 +511,7 @@ export class ImmersiveMode {
 
   showIntroCard() {
     if (this.camKey !== 'null') this.layout(null);
+    this.setFocus(null);
     this.clearProp();
     this.fx.textContent = '';
     this.wordsPlane.textContent = '';
@@ -522,6 +562,7 @@ export class ImmersiveMode {
     this.clearProp();
     if (b.prop) this.showProp(b);
     this.playFx(b.fx);
+    this.setFocus(this.focusFor(b));
     const rect = this.placeBalloon(b);
     if (moved) this.fx.querySelectorAll(`[data-beat="${this.beatIdx}"]`).forEach(n => n.classList.add('late'));
     // tira balões antigos: o do mesmo personagem e os que ficariam por baixo do novo
@@ -728,6 +769,7 @@ export class ImmersiveMode {
     // palavras do capítulo: mantém o quadro do capítulo; palavras do ambiente: cenário inteiro
     const wcam = this.scene.words ? (this.scene.cam || null) : null;
     if (this.camKey !== JSON.stringify(wcam)) this.layout(wcam);
+    this.setFocus(null);
     this.clearProp();
     this.fx.textContent = '';
     this.renderHud();

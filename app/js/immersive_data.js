@@ -13,6 +13,7 @@
  *   cena.heads = posições das cabeças só para esta cena (substitui as do cenário).
  *   cena.cam / fala.cam = [x, y, zoom] → enquadramento (o "quadro" da HQ); a fala herda o da cena.
  *   cena.tone = filtro de cor do quadro (nuit | feu | rouge | aube); cena.snow = neve caindo.
+ *   fala.focus = profundidade 0…1 em foco (padrão: quem fala fica nítido e o resto desfoca).
  *   fala.fx   = shake | flash | rouge ; fala.prop = clocher | yeux (desenhos do motor).
  *   cena.words = [{x, y, fr, pt, ex}] → palavras do capítulo presas ao cenário (senão usa as do ambiente).
  *   história: place, kind, cover (set), minutes, end_fr/end_pt (nota cultural no fim).
