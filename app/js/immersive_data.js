@@ -41,21 +41,21 @@ export const IM_CAST = {
 };
 
 export const IM_SETS = {
-  recife_studio: { amb: [['office.mp3', 0.2], ['waves.mp3', 0.05]], image: I + 'p1_1.png', heads: { PEDRO: [335, 315, 330], LUMI: [600, 235, 60] } },
-  paris_cdg: { amb: [['airport.mp3', 0.26]], image: I + 'paris_cdg.jpg', heads: { PEDRO: [250, 505, 190], DOUANIER: [625, 545, 150] } },
-  paris_bureau: { amb: [['office.mp3', 0.2], ['traffic.mp3', 0.06]], image: I + 'p1_2.png', heads: { CLAIRE: [450, 260, 330], PEDRO: 'L' } },
-  bruxelles_grand_place: { amb: [['cafe.mp3', 0.2], ['traffic.mp3', 0.05]], image: I + 'bruxelles_grand_place.jpg', orb: true, heads: { PEDRO: [425, 365, 260], LUMI: [190, 760, 70] } },
-  bruxelles_cbbd: { amb: [['church.mp3', 0.22]], image: I + 'bruxelles_cbbd.jpg', orb: true, heads: { PEDRO: [410, 795, 90], LUMI: [290, 730, 70] } },
-  bruxelles_sablon: { amb: [['cafe.mp3', 0.24]], image: I + 'bruxelles_sablon.jpg', orb: true, heads: { PEDRO: [480, 575, 190], LUMI: [270, 520, 70] } },
-  geneve_lac: { amb: [['river.mp3', 0.2], ['wind.mp3', 0.06]], image: I + 'geneve_lac_leman.jpg', orb: true, heads: { PEDRO: [300, 420, 270], LUMI: [640, 640, 70] } },
-  dakar_goree: { amb: [['waves.mp3', 0.26]], image: I + 'dakar_goree.jpg', heads: { PEDRO: [230, 490, 190], AWA: [425, 560, 170] } },
-  dakar_baobab: { amb: [['waves.mp3', 0.14], ['wind.mp3', 0.1]], image: I + 'dakar_griot_baobab.jpg', heads: { PEDRO: [250, 715, 120], GRIOT: [555, 695, 130] } },
-  abidjan_plateau: { amb: [['traffic.mp3', 0.12], ['waves.mp3', 0.1]], image: I + 'abidjan_plateau.jpg', orb: true, heads: { PEDRO: [280, 430, 140], LUMI: [500, 560, 70] } },
-  madagascar_baobab: { amb: [['wind.mp3', 0.2]], image: I + 'madagascar_baobab.jpg', orb: true, heads: { PEDRO: [545, 745, 90], LUMI: [400, 700, 70] } },
-  quebec_frontenac: { amb: [['wind.mp3', 0.2], ['river.mp3', 0.07]], image: I + 'quebec_frontenac.jpg', heads: { PEDRO: [250, 555, 220], MATHIEU: [560, 600, 200] } },
-  quebec_chasse_galerie: { amb: [['wind.mp3', 0.26]], image: I + 'quebec_chasse_galerie.jpg', orb: true, heads: { BUCHERON: [590, 1020, 150], CANOT: [470, 330, 120], PEDRO: 'L', MATHIEU: 'R', LUMI: [170, 800, 70] } },
-  haiti_citadelle: { amb: [['wind.mp3', 0.15], ['waves.mp3', 0.12]], image: I + 'haiti_citadelle.jpg', orb: true, heads: { PEDRO: [250, 835, 90], LUMI: [390, 770, 70] } },
-  monaco_hercule: { amb: [['waves.mp3', 0.2], ['cafe.mp3', 0.06]], image: I + 'monaco_hercule.jpg', orb: true, heads: { PEDRO: [300, 525, 150], LUMI: [530, 560, 70] } }
+  recife_studio: { amb: [['office.mp3', 0.09], ['waves.mp3', 0.02]], image: I + 'p1_1.png', heads: { PEDRO: [335, 315, 330], LUMI: [600, 235, 60] } },
+  paris_cdg: { amb: [['airport.mp3', 0.12]], image: I + 'paris_cdg.jpg', heads: { PEDRO: [250, 505, 190], DOUANIER: [625, 545, 150] } },
+  paris_bureau: { amb: [['office.mp3', 0.09], ['traffic.mp3', 0.03]], image: I + 'p1_2.png', heads: { CLAIRE: [450, 260, 330], PEDRO: 'L' } },
+  bruxelles_grand_place: { amb: [['cafe.mp3', 0.09], ['traffic.mp3', 0.02]], image: I + 'bruxelles_grand_place.jpg', orb: true, heads: { PEDRO: [425, 365, 260], LUMI: [190, 760, 70] } },
+  bruxelles_cbbd: { amb: [['church.mp3', 0.1]], image: I + 'bruxelles_cbbd.jpg', orb: true, heads: { PEDRO: [410, 795, 90], LUMI: [290, 730, 70] } },
+  bruxelles_sablon: { amb: [['cafe.mp3', 0.11]], image: I + 'bruxelles_sablon.jpg', orb: true, heads: { PEDRO: [480, 575, 190], LUMI: [270, 520, 70] } },
+  geneve_lac: { amb: [['river.mp3', 0.09], ['wind.mp3', 0.03]], image: I + 'geneve_lac_leman.jpg', orb: true, heads: { PEDRO: [300, 420, 270], LUMI: [640, 640, 70] } },
+  dakar_goree: { amb: [['waves.mp3', 0.12]], image: I + 'dakar_goree.jpg', heads: { PEDRO: [230, 490, 190], AWA: [425, 560, 170] } },
+  dakar_baobab: { amb: [['waves.mp3', 0.06], ['wind.mp3', 0.05]], image: I + 'dakar_griot_baobab.jpg', heads: { PEDRO: [250, 715, 120], GRIOT: [555, 695, 130] } },
+  abidjan_plateau: { amb: [['traffic.mp3', 0.05], ['waves.mp3', 0.05]], image: I + 'abidjan_plateau.jpg', orb: true, heads: { PEDRO: [280, 430, 140], LUMI: [500, 560, 70] } },
+  madagascar_baobab: { amb: [['wind.mp3', 0.09]], image: I + 'madagascar_baobab.jpg', orb: true, heads: { PEDRO: [545, 745, 90], LUMI: [400, 700, 70] } },
+  quebec_frontenac: { amb: [['wind.mp3', 0.09], ['river.mp3', 0.03]], image: I + 'quebec_frontenac.jpg', heads: { PEDRO: [250, 555, 220], MATHIEU: [560, 600, 200] } },
+  quebec_chasse_galerie: { amb: [['wind.mp3', 0.12]], image: I + 'quebec_chasse_galerie.jpg', orb: true, heads: { BUCHERON: [590, 1020, 150], CANOT: [470, 330, 120], PEDRO: 'L', MATHIEU: 'R', LUMI: [170, 800, 70] } },
+  haiti_citadelle: { amb: [['wind.mp3', 0.07], ['waves.mp3', 0.05]], image: I + 'haiti_citadelle.jpg', orb: true, heads: { PEDRO: [250, 835, 90], LUMI: [390, 770, 70] } },
+  monaco_hercule: { amb: [['waves.mp3', 0.09], ['cafe.mp3', 0.03]], image: I + 'monaco_hercule.jpg', orb: true, heads: { PEDRO: [300, 525, 150], LUMI: [530, 560, 70] } }
 };
 
 export const IM_STORIES = [

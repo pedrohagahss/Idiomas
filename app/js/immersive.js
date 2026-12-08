@@ -205,7 +205,7 @@ export class ImmersiveMode {
     this.el.querySelector('#im-pt').textContent = this.showPt ? '🇧🇷 ON' : '🇧🇷 OFF';
     this.el.querySelector('#im-snd').classList.toggle('off', !!ambientEngine.isMuted);
     this.el.style.display = 'block';
-    ambientEngine.duckLevel = 0.07;   // no imersivo o fundo continua audível por baixo da voz
+    ambientEngine.duckLevel = 0.025;   // no imersivo o fundo continua audível por baixo da voz
     this.showLibrary();
   }
 
@@ -434,8 +434,7 @@ export class ImmersiveMode {
     const end = (e) => {
       const wasTap = start && !start.moved;
       start = null; c.dragging = false; c.dx = c.dy = 0;
-      // toque simples no cenário (fora de balões/palavras) = próxima fala
-      if (wasTap && e.type === 'pointerup' && !e.target.closest('.im-balloon, .im-word, .im-orb')) this.next();
+      if (wasTap && e.type === 'pointerup') this.tap(e.clientX, e.clientY);
     };
     view.addEventListener('pointerup', end);
     view.addEventListener('pointercancel', end);
@@ -451,6 +450,26 @@ export class ImmersiveMode {
       c.ty = clamp((e.beta - c.base.b) / 22, -1, 1);
       c.last = performance.now();
     }, { passive: true });
+  }
+
+  /**
+   * Toque simples no cenário. Primeiro procura um balão/palavra sob o dedo (pelo retângulo na tela,
+   * com folga — o teste de toque do navegador falha em elementos 3D); senão:
+   * terço esquerdo da tela = voltar, resto = avançar. Na tela de palavras e no fim o cenário não
+   * avança sozinho: só os botões.
+   */
+  tap(x, y) {
+    const pad = 14;
+    let best = null, bestD = Infinity;
+    this.world.querySelectorAll('.im-word, .im-balloon:not(.old), .im-orb').forEach(el => {
+      const r = el.getBoundingClientRect();
+      if (x < r.left - pad || x > r.right + pad || y < r.top - pad || y > r.bottom + pad) return;
+      const d = Math.hypot(x - (r.left + r.right) / 2, y - (r.top + r.bottom) / 2);
+      if (d < bestD) { bestD = d; best = el; }
+    });
+    if (best) { if (best.onclick) best.onclick({ stopPropagation() {} }); return; }
+    if (this.phase === 'words' || this.phase === 'end') return;
+    if (x < this.F.vw * 0.33 && this.phase !== 'intro') this.prev(); else this.next();
   }
 
   requestMotion() {
@@ -520,7 +539,7 @@ export class ImmersiveMode {
       <div class="im-intro">
         <span class="im-intro-n">${this.sceneIdx === 0 ? esc(this.story.title.toUpperCase()) + ' · ' : ''}CHAPITRE ${this.sceneIdx + 1}</span>
         <b>${esc(s.title)}</b><i>${esc(s.title_pt)}</i>
-        <small>↔ Gire o celular ou arraste para olhar o cenário · toque para começar</small>
+        <small>↔ Gire o celular ou arraste para olhar em volta<br>Toque à direita = avançar · à esquerda = voltar</small>
       </div>`);
   }
 
@@ -547,7 +566,14 @@ export class ImmersiveMode {
     if (this.phase === 'words') { this.phase = 'beats'; this.setCard(''); this.wordsPlane.textContent = ''; return this.showBeat(false, true); }
     if (this.phase === 'beats' && this.beatIdx > 0) { this.beatIdx--; return this.showBeat(false, true); }
     if (this.phase === 'beats') { this.phase = 'intro'; this.beatIdx = -1; this.renderHud(); return this.showIntroCard(); }
-    if (this.sceneIdx > 0) { this.sceneIdx--; this.buildScene(false); }
+    if (this.sceneIdx > 0) {
+      this.sceneIdx--;
+      this.buildScene(false);
+      this.phase = 'beats';
+      this.beatIdx = this.scene.beats.length - 1;
+      this.setCard('');
+      this.showBeat(false, true);
+    }
   }
 
   // ---------- Balões ----------

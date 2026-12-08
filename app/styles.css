@@ -4184,7 +4184,7 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3p
 .im-vignette { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,0.5) 0, rgba(0,0,0,0) 14%, rgba(0,0,0,0) 62%, rgba(0,0,0,0.78) 100%); }
 
 /* Balões de HQ (ficam num plano 3D à frente do cenário) */
-.im-fx > *, .im-words > *, .im-orb-plane > * { pointer-events: auto; }
+.im-fx > *, .im-words > *, .im-orb-plane > * { pointer-events: none; }  /* o toque é resolvido em immersive.tap() */
 .im-balloon { position: absolute; box-sizing: border-box; padding: 12px 18px 13px; background: #fff; color: #111; border: 3px solid #000; border-radius: 50% / 46%; text-align: center; cursor: pointer; animation: im-pop 0.26s cubic-bezier(0.2, 1.5, 0.4, 1) both; z-index: 2; }
 .im-balloon .im-text { position: relative; display: block; font-family: var(--font-comic-pt); font-weight: 700; font-size: 1.12rem; line-height: 1.22; z-index: 1; }
 .im-who { position: relative; display: block; font-family: var(--font-comic-body); font-weight: 900; font-size: 0.56rem; letter-spacing: 0.12em; text-transform: uppercase; color: #64748b; margin-bottom: 1px; z-index: 1; }
@@ -4307,3 +4307,6 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3p
 .im-end-title { font-family: var(--font-comic-head); font-weight: 400; font-size: 1.6rem; color: #ffee32; }
 .im-end-fr { margin: 6px 0 2px; font-size: 0.92rem; line-height: 1.4; }
 .im-end-pt { margin: 0 0 10px; font-size: 0.8rem; line-height: 1.4; opacity: 0.75; font-style: italic; }
+
+/* v21 — cartões capturam o toque (não deixam passar para o cenário) */
+.im-intro, .im-mot { pointer-events: auto; }

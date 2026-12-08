@@ -22,6 +22,7 @@ export class AmbientSoundEngine {
 
   ensureContext() {
     this.init();
+    this.resumeCtx();
     // Em navegadores mobile (iOS/Android), despausa faixas ativas se necessário
     this.activeTracks.forEach(({ audio }) => {
       if (audio && audio.paused && !this.isMuted) {
@@ -115,8 +116,10 @@ export class AmbientSoundEngine {
     const layers = customLayers ? customLayers.map(([file, volume]) => ({ file, volume })) : this.getLayersForEnvironment(envType);
     this.activeTracks = layers.map(({ file, volume }) => {
       const audio = this.getAudioElement(file);
+      this.graph(audio);
+      this.resumeCtx();
       const targetVol = this.isDucked ? 0 : volume;
-      audio.volume = 0; // Inicia em 0 para fade-in
+      this.setVol(audio, 0); // Inicia em 0 para fade-in
       
       const playPromise = audio.play();
       if (playPromise !== undefined) {
@@ -131,6 +134,39 @@ export class AmbientSoundEngine {
     });
   }
 
+  /**
+   * Volume de uma faixa. No iPhone/iPad o navegador IGNORA `audio.volume` (toca sempre no máximo),
+   * então cada faixa de ambiente passa por um GainNode do Web Audio, que funciona em todo lugar.
+   */
+  graph(audio) {
+    if (audio._gain || audio._noGraph) return;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) { audio._noGraph = true; return; }
+      if (!this.ctx) this.ctx = new AC();
+      const src = this.ctx.createMediaElementSource(audio);
+      audio._gain = this.ctx.createGain();
+      audio._gain.gain.value = 0;
+      src.connect(audio._gain).connect(this.ctx.destination);
+      audio.volume = 1;
+    } catch (_) { audio._noGraph = true; }
+  }
+
+  resumeCtx() {
+    try { if (this.ctx && this.ctx.state !== 'running') this.ctx.resume().catch(() => {}); } catch (_) {}
+  }
+
+  setVol(audio, v) {
+    const x = Math.max(0, Math.min(1, v));
+    audio._vol = x;
+    if (audio._gain) audio._gain.gain.value = x;
+    else { try { audio.volume = x; } catch (_) {} }
+  }
+
+  vol(audio) {
+    return audio._vol != null ? audio._vol : audio.volume;
+  }
+
   fadeVolume(audio, startVol, endVol, durationMs) {
     const steps = 16;
     const stepTime = durationMs / steps;
@@ -139,15 +175,15 @@ export class AmbientSoundEngine {
 
     // um fade por faixa: o novo cancela o anterior (senão dois fades brigam pelo volume)
     if (audio._fadeTimer) clearInterval(audio._fadeTimer);
-    if (!volStep) { audio.volume = Math.max(0, Math.min(1, endVol)); return; }
+    if (!volStep) { this.setVol(audio, Math.max(0, Math.min(1, endVol))); return; }
 
     const interval = audio._fadeTimer = setInterval(() => {
       currentVol += volStep;
       if ((volStep > 0 && currentVol >= endVol) || (volStep < 0 && currentVol <= endVol)) {
-        audio.volume = Math.max(0, Math.min(1, endVol));
+        this.setVol(audio, Math.max(0, Math.min(1, endVol)));
         clearInterval(interval);
       } else {
-        audio.volume = Math.max(0, Math.min(1, currentVol));
+        this.setVol(audio, Math.max(0, Math.min(1, currentVol)));
       }
     }, stepTime);
   }
@@ -155,7 +191,7 @@ export class AmbientSoundEngine {
   stopCurrent() {
     this.activeTracks.forEach(({ audio }) => {
       try {
-        this.fadeVolume(audio, audio.volume, 0, 400);
+        this.fadeVolume(audio, this.vol(audio), 0, 400);
         setTimeout(() => {
           try { audio.pause(); } catch (_) {}
         }, 420);
@@ -169,7 +205,7 @@ export class AmbientSoundEngine {
     this.isRecordingPaused = true;
     this.activeTracks.forEach(({ audio }) => {
       try {
-        audio.volume = 0;
+        this.setVol(audio, 0);
         audio.pause();
       } catch (_) {}
     });
@@ -191,12 +227,12 @@ export class AmbientSoundEngine {
       try {
         const targetVol = this.isDucked ? 0.015 : baseVolume;
         if (audio.paused) {
-          audio.volume = 0;
+          this.setVol(audio, 0);
           audio.play().then(() => {
             this.fadeVolume(audio, 0, targetVol, 400);
           }).catch(() => {});
         } else {
-          this.fadeVolume(audio, audio.volume, targetVol, 400);
+          this.fadeVolume(audio, this.vol(audio), targetVol, 400);
         }
       } catch (_) {}
     });
@@ -216,7 +252,7 @@ export class AmbientSoundEngine {
     // Reduz faixas ambientes a volume quase zero (0.015)
     this.activeTracks.forEach(({ audio, baseVolume }) => {
       try {
-        this.fadeVolume(audio, audio.volume, Math.min(baseVolume, this.duckLevel != null ? this.duckLevel : 0.015), 150);
+        this.fadeVolume(audio, this.vol(audio), Math.min(baseVolume, this.duckLevel != null ? this.duckLevel : 0.015), 150);
       } catch (_) {}
     });
 
@@ -239,7 +275,7 @@ export class AmbientSoundEngine {
     this.activeTracks.forEach(({ audio, baseVolume }) => {
       try {
         if (audio.paused) audio.play().catch(() => {});
-        this.fadeVolume(audio, audio.volume, baseVolume, 500);
+        this.fadeVolume(audio, this.vol(audio), baseVolume, 500);
       } catch (_) {}
     });
 
@@ -278,7 +314,7 @@ export class AmbientSoundEngine {
     this.isMuted = !this.isMuted;
     if (this.isMuted) {
       this.activeTracks.forEach(({ audio }) => {
-        try { audio.volume = 0; audio.pause(); } catch (_) {}
+        try { this.setVol(audio, 0); audio.pause(); } catch (_) {}
       });
       return false;
     } else {
