@@ -4310,3 +4310,8 @@ button:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3p
 
 /* v21 — cartões capturam o toque (não deixam passar para o cenário) */
 .im-intro, .im-mot { pointer-events: auto; }
+
+/* v22 — auto play */
+.im-btn.im-auto { font-size: 0.62rem; font-weight: 900; letter-spacing: 0.06em; }
+.im-btn.im-auto.on { background: #ffee32; color: #000; box-shadow: 0 0 0 3px #000, 0 0 16px rgba(255, 238, 50, 0.8); }
+.im-controls { gap: 10px; }

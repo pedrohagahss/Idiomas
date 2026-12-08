@@ -164,6 +164,7 @@ export class ImmersiveMode {
           <button class="im-btn" id="im-say" aria-label="Ouvir de novo">🔊</button>
           <button class="im-btn im-mic" id="im-mic" aria-label="Repetir a fala no microfone">🎙️</button>
           <button class="im-btn im-next" id="im-next" aria-label="Próxima fala">▶</button>
+          <button class="im-btn im-auto" id="im-auto" aria-label="Reprodução automática" aria-pressed="false">AUTO</button>
         </nav>
       </footer>
       <section class="im-lib" id="im-lib"></section>`;
@@ -187,6 +188,7 @@ export class ImmersiveMode {
     $('#im-next').onclick = () => this.next();
     $('#im-say').onclick = () => this.speakCurrent();
     $('#im-mic').onclick = () => this.toggleMic();
+    $('#im-auto').onclick = () => this.setAuto(!this.auto, true);
     this.bindCamera($('#im-view'));
     window.addEventListener('resize', () => { if (this.isOpen() && !this.libOpen) this.buildScene(true); });
     window.addEventListener('keydown', (e) => {
@@ -204,6 +206,7 @@ export class ImmersiveMode {
     this.showPt = masteryEngine.getSetting('imPt', true);
     this.el.querySelector('#im-pt').textContent = this.showPt ? '🇧🇷 ON' : '🇧🇷 OFF';
     this.el.querySelector('#im-snd').classList.toggle('off', !!ambientEngine.isMuted);
+    this.setAuto(!!masteryEngine.getSetting('imAuto', false), false);
     this.el.style.display = 'block';
     ambientEngine.duckLevel = 0.025;   // no imersivo o fundo continua audível por baixo da voz
     this.showLibrary();
@@ -218,8 +221,31 @@ export class ImmersiveMode {
     showModeChooser();
   }
 
+  // ---------- Reprodução automática ----------
+  /** Liga/desliga o auto play: a história avança sozinha quando cada fala termina de tocar. */
+  setAuto(on, kick) {
+    this.auto = on;
+    masteryEngine.setSetting('imAuto', on);
+    const btn = this.el.querySelector('#im-auto');
+    btn.classList.toggle('on', on);
+    btn.setAttribute('aria-pressed', String(on));
+    clearTimeout(this.autoTimer);
+    if (on && kick && !this.libOpen) {
+      this.toast('AUTO ▶', true);
+      if (this.phase === 'beats' && this.beat) this.speakCurrent(); else this.autoArm(600);
+    }
+  }
+
+  /** Agenda o próximo passo (se o auto play estiver ligado). Qualquer navegação cancela e reagenda. */
+  autoArm(ms) {
+    clearTimeout(this.autoTimer);
+    if (!this.auto || this.libOpen || this.phase === 'end' || this.recording) return;
+    this.autoTimer = setTimeout(() => { if (this.auto && this.isOpen() && !this.libOpen && !this.recording) this.next(); }, ms);
+  }
+
   /** Para voz, microfone e animação (ao sair da história). */
   halt() {
+    clearTimeout(this.autoTimer);
     this.stopMic();
     this.stopVoice();
     if (this.raf) { cancelAnimationFrame(this.raf); this.raf = 0; }
@@ -534,6 +560,7 @@ export class ImmersiveMode {
     this.clearProp();
     this.fx.textContent = '';
     this.wordsPlane.textContent = '';
+    this.autoArm(3200);
     const s = this.scene;
     this.setCard(`
       <div class="im-intro">
@@ -546,6 +573,7 @@ export class ImmersiveMode {
   // ---------- Navegação ----------
   next() {
     if (this.libOpen) return;
+    clearTimeout(this.autoTimer);
     this.stopMic();
     const s = this.scene;
     if (this.phase === 'intro') { this.phase = 'beats'; this.beatIdx = 0; this.setCard(''); return this.showBeat(true); }
@@ -560,6 +588,7 @@ export class ImmersiveMode {
   }
 
   prev() {
+    clearTimeout(this.autoTimer);
     this.stopMic();
     this.stopVoice();
     if (this.phase === 'end') { this.phase = 'words'; return this.showWords(); }
@@ -736,14 +765,14 @@ export class ImmersiveMode {
     a.src = `../assets/audio/im/${name}.mp3`;
     a.playbackRate = rate;
     const p = a.play();
-    if (p && p.catch) p.catch(() => { if (token === this.voiceToken) ambientEngine.unduck(); });
+    if (p && p.catch) p.catch(() => { if (token === this.voiceToken) { ambientEngine.unduck(); this.autoArm(1200 + text.length * 70); } });
   }
 
   speakCurrent() {
     const b = this.beat;
     if (!b || this.phase !== 'beats') return;
-    if (b.t === 'sfx') { this.stopVoice(); naturalVoice.chime(true); return; }
-    this.say(b.w || 'NARR', b.fr, b.t === 'whisper' ? 0.92 : 1);
+    if (b.t === 'sfx') { this.stopVoice(); naturalVoice.chime(true); this.autoArm(1600); return; }
+    this.say(b.w || 'NARR', b.fr, b.t === 'whisper' ? 0.92 : 1, () => this.autoArm(650));
   }
 
   // ---------- Microfone: repetir a fala ----------
@@ -751,6 +780,7 @@ export class ImmersiveMode {
     const b = this.beat;
     if (!b || this.phase !== 'beats') return;
     if (this.recording) return this.finishMic();
+    clearTimeout(this.autoTimer);
     this.stopVoice();
     const ok = await speechEngine.startRecording({ targetText: b.fr, onAutoStop: () => this.finishMic() });
     if (!ok) { this.toast('Microfone indisponível', false); return; }
@@ -831,6 +861,7 @@ export class ImmersiveMode {
     this.el.querySelector('#im-mot-say').onclick = (e) => { e.stopPropagation(); this.say('MOT', m.fr); };
     this.el.querySelector('#im-next-scene').onclick = (e) => { e.stopPropagation(); this.next(); };
     this.renderSub('');
+    this.autoArm(6000);
   }
 
   // ---------- Fim da história ----------
